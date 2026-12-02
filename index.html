@@ -1,0 +1,1897 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Motion Court Tennis — Phone Gyro Controller & PC Court</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,600;0,700;1,700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --neon-yellow: #D4FF00;
+      --court-blue: #1D4ED8;
+      --court-green: #059669;
+      --stadium-bg: #0B1120;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--stadium-bg);
+      color: #F8FAFC;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+      user-select: none;
+    }
+
+    .font-sport {
+      font-family: 'Chakra Petch', sans-serif;
+    }
+
+    .stadium-bg {
+      background:
+        radial-gradient(circle at 20% 10%, rgba(29, 78, 216, 0.28), transparent 45%),
+        radial-gradient(circle at 80% 90%, rgba(5, 150, 105, 0.22), transparent 45%),
+        linear-gradient(180deg, #0B1120 0%, #0F172A 100%);
+    }
+
+    .glass-card {
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+    }
+
+    .btn-neon {
+      background: linear-gradient(135deg, #D4FF00 0%, #A3E635 100%);
+      color: #0B1120;
+      font-weight: 800;
+      box-shadow: 0 6px 20px rgba(212, 255, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+      transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+    }
+
+    .btn-neon:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 28px rgba(212, 255, 0, 0.45);
+      filter: brightness(1.04);
+    }
+
+    .btn-neon:active {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    .btn-sport {
+      background: linear-gradient(135deg, #1E293B 0%, #0F172A 100%);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      transition: all 0.15s ease;
+    }
+
+    .btn-sport:hover {
+      border-color: rgba(212, 255, 0, 0.6);
+      background: linear-gradient(135deg, #26354D 0%, #162033 100%);
+    }
+
+    .btn-sport.active {
+      background: linear-gradient(135deg, rgba(29, 78, 216, 0.9) 0%, rgba(30, 64, 175, 0.9) 100%);
+      border-color: #D4FF00;
+      box-shadow: 0 0 18px rgba(212, 255, 0, 0.25);
+    }
+
+    @keyframes pulseRing {
+      0% { transform: scale(0.9); opacity: 0.9; }
+      70% { transform: scale(1.45); opacity: 0; }
+      100% { transform: scale(1.45); opacity: 0; }
+    }
+
+    .ping-dot::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      background: inherit;
+      animation: pulseRing 1.5s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+
+    canvas#courtCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    /* Custom range slider */
+    input[type="range"] {
+      accent-color: #D4FF00;
+    }
+  </style>
+</head>
+<body class="stadium-bg min-h-screen flex flex-col">
+
+  <!-- Toast Notification Container (No alert()/confirm()) -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-xs w-full"></div>
+
+  <!-- ===================================================================== -->
+  <!-- SCREEN 1: LANDING / DEVICE ROLE SELECTION                             -->
+  <!-- ===================================================================== -->
+  <section id="screen-landing" class="flex-1 flex flex-col items-center justify-center p-4 sm:p-8">
+    <div class="max-w-4xl w-full text-center mb-8">
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-slate-800/80 border border-slate-700 text-xs font-semibold tracking-wider uppercase text-[#D4FF00] mb-4">
+        <span class="w-2 h-2 rounded-full bg-[#D4FF00]"></span>
+        WebRTC Gyroscope &amp; Accelerometer Tennis
+      </div>
+      <h1 class="font-sport text-4xl sm:text-6xl font-bold tracking-tight text-white mb-3">
+        MOTION COURT <span class="text-[#D4FF00]">TENNIS</span>
+      </h1>
+      <p class="text-slate-300 text-sm sm:text-base max-w-xl mx-auto">
+        Turn your smartphone into a wireless motion-sensing tennis racket and rally live on your PC screen. Choose your device role below.
+      </p>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl w-full">
+      <!-- PC Court Card -->
+      <button id="btnRolePC" class="glass-card rounded-3xl p-6 sm:p-8 text-left flex flex-col justify-between group hover:border-[#D4FF00]/70 transition-all duration-200 cursor-pointer">
+        <div>
+          <div class="w-14 h-14 rounded-2xl bg-blue-600/20 border border-blue-500/40 flex items-center justify-center mb-5 group-hover:scale-105 transition-transform">
+            <!-- Monitor SVG -->
+            <svg class="w-8 h-8 text-[#D4FF00]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+              <path d="M8 21h8M12 17v4"></path>
+            </svg>
+          </div>
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="font-sport text-2xl font-bold text-white">PC Court (Host Screen)</h2>
+            <span id="badgeDesktopRec" class="hidden md:inline-block text-[11px] font-bold uppercase px-2.5 py-1 rounded-full bg-[#D4FF00]/15 text-[#D4FF00] border border-[#D4FF00]/30">Recommended</span>
+          </div>
+          <p class="text-slate-400 text-sm leading-relaxed mb-6">
+            Open on your desktop or laptop. Displays the 2.5D stadium court, hosts the Room Code, and supports Bot or 2-Player matches (with Mouse/Keyboard fallback).
+          </p>
+        </div>
+        <div class="btn-neon rounded-xl py-3 px-5 text-center text-sm uppercase tracking-wider">
+          Launch PC Court &rarr;
+        </div>
+      </button>
+
+      <!-- Phone Racket Card -->
+      <button id="btnRolePhone" class="glass-card rounded-3xl p-6 sm:p-8 text-left flex flex-col justify-between group hover:border-[#D4FF00]/70 transition-all duration-200 cursor-pointer">
+        <div>
+          <div class="w-14 h-14 rounded-2xl bg-emerald-600/20 border border-emerald-500/40 flex items-center justify-center mb-5 group-hover:scale-105 transition-transform">
+            <!-- Phone SVG -->
+            <svg class="w-8 h-8 text-[#D4FF00]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <rect x="5" y="2" width="14" height="20" rx="2.5"></rect>
+              <line x1="12" y1="18" x2="12.01" y2="18"></line>
+            </svg>
+          </div>
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="font-sport text-2xl font-bold text-white">Phone Racket (Controller)</h2>
+            <span id="badgeMobileRec" class="md:hidden inline-block text-[11px] font-bold uppercase px-2.5 py-1 rounded-full bg-[#D4FF00]/15 text-[#D4FF00] border border-[#D4FF00]/30">Recommended</span>
+          </div>
+          <p class="text-slate-400 text-sm leading-relaxed mb-6">
+            Open on your smartphone. Streams live gyroscope &amp; accelerometer wrist-flick swings to the PC court with haptic hit feedback.
+          </p>
+        </div>
+        <div class="btn-sport rounded-xl py-3 px-5 text-center text-sm font-bold uppercase tracking-wider text-white group-hover:border-[#D4FF00]">
+          Open Phone Controller &rarr;
+        </div>
+      </button>
+    </div>
+
+    <p class="mt-8 text-xs text-slate-500 text-center max-w-md">
+      Tip: Keep a secure grip or wrist strap on your phone. Motion sensors require HTTPS (or localhost) on mobile browsers.
+    </p>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- SCREEN 2: PC HOST SETUP LOBBY                                         -->
+  <!-- ===================================================================== -->
+  <section id="screen-lobby" class="hidden flex-1 flex flex-col items-center justify-center p-4 sm:p-6">
+    <div class="max-w-5xl w-full">
+      <!-- Top Bar -->
+      <div class="flex items-center justify-between mb-5">
+        <button id="btnLobbyBack" class="btn-sport rounded-xl px-4 py-2 text-xs font-semibold text-slate-300 flex items-center gap-2">
+          &larr; Change Role
+        </button>
+        <div class="font-sport text-xl sm:text-2xl font-bold tracking-wide">
+          MOTION COURT <span class="text-[#D4FF00]">LOBBY</span>
+        </div>
+        <button id="btnMuteLobby" class="btn-sport rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-300">
+          🔊 Sound On
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Left Column: Match Settings -->
+        <div class="lg:col-span-7 glass-card rounded-3xl p-5 sm:p-7 flex flex-col gap-6">
+          <!-- Game Mode -->
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5">1. Select Match Mode</label>
+            <div class="grid grid-cols-2 gap-3">
+              <button id="modeBotBtn" class="btn-sport active rounded-2xl p-4 text-left">
+                <div class="font-sport text-lg font-bold text-white">vs. Bot</div>
+                <div class="text-xs text-slate-300 mt-0.5">Solo match against AI</div>
+              </button>
+              <button id="modePvpBtn" class="btn-sport rounded-2xl p-4 text-left">
+                <div class="font-sport text-lg font-bold text-white">Player vs. Player</div>
+                <div class="text-xs text-slate-300 mt-0.5">2-Player local / 2 phones</div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Bot Difficulty (Visible only in vs. Bot) -->
+          <div id="botDifficultyWrap">
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5">Bot Difficulty</label>
+            <div class="grid grid-cols-3 gap-2.5">
+              <button data-diff="easy" class="diff-btn btn-sport rounded-xl py-2.5 text-sm font-bold text-white">Easy</button>
+              <button data-diff="pro" class="diff-btn btn-sport active rounded-xl py-2.5 text-sm font-bold text-white">Pro</button>
+              <button data-diff="champion" class="diff-btn btn-sport rounded-xl py-2.5 text-sm font-bold text-white">Champion</button>
+            </div>
+          </div>
+
+          <!-- Handedness Selectors -->
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5">2. Racket Handedness</label>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <!-- P1 Handedness -->
+              <div class="bg-slate-900/70 border border-slate-700/70 rounded-2xl p-4">
+                <div class="flex items-center justify-between mb-2.5">
+                  <span class="text-sm font-bold text-[#D4FF00]">Player 1 (Near)</span>
+                  <span class="text-[11px] text-slate-400" id="p1HandHint">Right-Handed</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <button id="p1RightBtn" class="btn-sport active rounded-xl py-2 text-xs font-bold">Right Hand</button>
+                  <button id="p1LeftBtn" class="btn-sport rounded-xl py-2 text-xs font-bold">Left Hand</button>
+                </div>
+              </div>
+
+              <!-- P2 Handedness (Visible in 2P mode) -->
+              <div id="p2HandWrap" class="hidden bg-slate-900/70 border border-slate-700/70 rounded-2xl p-4">
+                <div class="flex items-center justify-between mb-2.5">
+                  <span class="text-sm font-bold text-sky-400">Player 2 (Far)</span>
+                  <span class="text-[11px] text-slate-400" id="p2HandHint">Right-Handed</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <button id="p2RightBtn" class="btn-sport active rounded-xl py-2 text-xs font-bold">Right Hand</button>
+                  <button id="p2LeftBtn" class="btn-sport rounded-xl py-2 text-xs font-bold">Left Hand</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Launch Buttons -->
+          <div class="pt-2 flex flex-col sm:flex-row gap-3">
+            <button id="btnStartMatch" class="btn-neon flex-1 rounded-2xl py-4 px-6 font-sport text-lg uppercase tracking-wider">
+              🎾 Start Match
+            </button>
+          </div>
+          <p class="text-xs text-slate-400 -mt-3">
+            You can start immediately with <strong>Mouse &amp; Keyboard</strong> (Click/Space to swing, Mouse X to aim, Shift for lob) or connect your phone(s) at any time.
+          </p>
+        </div>
+
+        <!-- Right Column: Phone Pairing Panel -->
+        <div class="lg:col-span-5 glass-card rounded-3xl p-5 sm:p-7 flex flex-col justify-between gap-5">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-400">3. Pair Phone Racket</span>
+              <span id="hostPeerStatus" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                Initializing...
+              </span>
+            </div>
+
+            <!-- Room Code Display -->
+            <div class="bg-slate-950/80 border border-slate-700/80 rounded-2xl p-5 text-center my-3">
+              <div class="text-xs uppercase tracking-widest text-slate-400 mb-1">Room Code</div>
+              <div id="roomCodeDisplay" class="font-sport text-5xl font-bold tracking-[0.22em] text-[#D4FF00] select-all">
+                ----
+              </div>
+              <div class="mt-3 flex items-center justify-center gap-2">
+                <button id="btnCopyLink" class="btn-sport rounded-xl px-3.5 py-1.5 text-xs font-semibold text-slate-200">
+                  📋 Copy Phone Link
+                </button>
+                <button id="btnNewRoom" class="btn-sport rounded-xl px-3.5 py-1.5 text-xs font-semibold text-slate-200">
+                  ↻ New Code
+                </button>
+              </div>
+            </div>
+
+            <p class="text-xs text-slate-400 leading-relaxed">
+              Open this same page on your phone, tap <strong>Phone Racket</strong>, and enter the 4-character Room Code above.
+            </p>
+          </div>
+
+          <!-- Connected Phones Status -->
+          <div class="space-y-3">
+            <!-- P1 Phone Slot -->
+            <div id="p1PhoneCard" class="bg-slate-900/80 border border-slate-700/70 rounded-2xl p-4 flex items-center justify-between">
+              <div class="flex items-center gap-3">
+                <div class="relative w-3 h-3 rounded-full bg-slate-600" id="p1PingDot"></div>
+                <div>
+                  <div class="text-sm font-bold text-white">Player 1 Phone</div>
+                  <div id="p1PhoneStatus" class="text-xs text-slate-400">Waiting (Mouse/Keyboard ready)</div>
+                </div>
+              </div>
+              <span id="p1PhoneHandBadge" class="hidden text-[11px] font-bold px-2.5 py-1 rounded-lg bg-[#D4FF00]/15 text-[#D4FF00]">R-Hand</span>
+            </div>
+
+            <!-- P2 Phone Slot (shown in 2P mode) -->
+            <div id="p2PhoneCard" class="hidden bg-slate-900/80 border border-slate-700/70 rounded-2xl p-4 flex items-center justify-between">
+              <div class="flex items-center gap-3">
+                <div class="relative w-3 h-3 rounded-full bg-slate-600" id="p2PingDot"></div>
+                <div>
+                  <div class="text-sm font-bold text-white">Player 2 Phone</div>
+                  <div id="p2PhoneStatus" class="text-xs text-slate-400">Waiting (Enter key ready)</div>
+                </div>
+              </div>
+              <span id="p2PhoneHandBadge" class="hidden text-[11px] font-bold px-2.5 py-1 rounded-lg bg-sky-500/15 text-sky-300">R-Hand</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- SCREEN 3: PHONE RACKET CONTROLLER                                     -->
+  <!-- ===================================================================== -->
+  <section id="screen-phone" class="hidden flex-1 flex flex-col p-4 max-w-md mx-auto w-full justify-between gap-4">
+    <!-- Header -->
+    <div class="flex items-center justify-between">
+      <button id="btnPhoneBack" class="btn-sport rounded-xl px-3 py-2 text-xs font-semibold text-slate-300">&larr; Role</button>
+      <div class="font-sport text-lg font-bold text-[#D4FF00]">PHONE RACKET</div>
+      <div id="phoneConnBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-800 text-slate-400 border border-slate-700">
+        Disconnected
+      </div>
+    </div>
+
+    <!-- Pairing Setup Panel -->
+    <div id="phoneSetupPanel" class="glass-card rounded-3xl p-5 flex flex-col gap-4">
+      <div>
+        <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">PC Room Code</label>
+        <input id="phoneRoomInput" type="text" maxlength="4" placeholder="e.g. K7M2"
+          class="w-full bg-slate-950 border border-slate-700 focus:border-[#D4FF00] outline-none rounded-2xl px-4 py-3 text-center font-sport text-3xl tracking-[0.25em] uppercase text-[#D4FF00]" />
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Player Slot</label>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button id="phoneSlotP1" class="btn-sport active rounded-xl py-2.5 text-xs font-bold">P1</button>
+            <button id="phoneSlotP2" class="btn-sport rounded-xl py-2.5 text-xs font-bold">P2</button>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Racket Hand</label>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button id="phoneHandRight" class="btn-sport active rounded-xl py-2.5 text-xs font-bold">Right</button>
+            <button id="phoneHandLeft" class="btn-sport rounded-xl py-2.5 text-xs font-bold">Left</button>
+          </div>
+        </div>
+      </div>
+
+      <button id="btnPhoneConnect" class="btn-neon rounded-2xl py-4 font-sport text-base uppercase tracking-wider">
+        Connect &amp; Enable Motion Sensors
+      </button>
+
+      <p class="text-[11px] text-slate-400 text-center">
+        Uses gyroscope + accelerometer wrist-flick detection. Hold phone firmly!
+      </p>
+    </div>
+
+    <!-- Live Racket Controller Panel (Shown after connecting) -->
+    <div id="phoneActivePanel" class="hidden flex-1 flex flex-col gap-3.5">
+      <!-- Live Racket Tilt Visual + Last Shot -->
+      <div class="glass-card rounded-3xl p-4 flex flex-col items-center justify-center relative overflow-hidden">
+        <div class="w-full flex items-center justify-between text-xs text-slate-400 mb-2">
+          <span id="phoneActiveMeta" class="font-bold text-white">P1 • Right Hand</span>
+          <span id="phoneSensorStatus" class="text-emerald-400 font-semibold">Sensors Live</span>
+        </div>
+
+        <!-- Animated SVG Racket -->
+        <div class="my-2 flex items-center justify-center h-36 w-full">
+          <svg id="phoneRacketSvg" class="w-28 h-28 transition-transform duration-75" viewBox="0 0 120 120">
+            <defs>
+              <linearGradient id="racketGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#D4FF00"/>
+                <stop offset="100%" stop-color="#38BDF8"/>
+              </linearGradient>
+            </defs>
+            <!-- Racket Head -->
+            <ellipse cx="60" cy="42" rx="28" ry="34" fill="rgba(212,255,0,0.08)" stroke="url(#racketGrad)" stroke-width="5"/>
+            <!-- Strings -->
+            <g stroke="rgba(255,255,255,0.28)" stroke-width="1">
+              <line x1="44" y1="14" x2="44" y2="70"/><line x1="52" y1="10" x2="52" y2="74"/>
+              <line x1="60" y1="8" x2="60" y2="76"/><line x1="68" y1="10" x2="68" y2="74"/>
+              <line x1="76" y1="14" x2="76" y2="70"/>
+              <line x1="34" y1="26" x2="86" y2="26"/><line x1="32" y1="36" x2="88" y2="36"/>
+              <line x1="32" y1="46" x2="88" y2="46"/><line x1="35" y1="56" x2="85" y2="56"/>
+            </g>
+            <!-- Throat & Handle -->
+            <path d="M48 73 L56 88 L64 88 L72 73" fill="none" stroke="#94A3B8" stroke-width="4" stroke-linejoin="round"/>
+            <rect x="55" y="88" width="10" height="26" rx="3" fill="#1E293B" stroke="#D4FF00" stroke-width="2"/>
+          </svg>
+        </div>
+
+        <!-- Last Shot Badge -->
+        <div id="phoneLastShot" class="font-sport text-lg font-bold tracking-wider text-[#D4FF00] h-7">
+          READY TO SWING
+        </div>
+
+        <!-- Swing Power Meter -->
+        <div class="w-full mt-2">
+          <div class="flex justify-between text-[11px] text-slate-400 mb-1">
+            <span>Swing Power</span>
+            <span id="phonePowerVal">0%</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden border border-slate-700">
+            <div id="phonePowerBar" class="h-full bg-gradient-to-r from-emerald-400 via-[#D4FF00] to-rose-500 transition-all duration-100" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Big TOSS / SERVE Button -->
+      <button id="btnPhoneServe" class="btn-neon rounded-3xl py-5 font-sport text-2xl uppercase tracking-wider shadow-xl">
+        🎾 TOSS / SERVE
+      </button>
+
+      <!-- Controls: Calibrate, Sensitivity, Hand Switch, Test Swing -->
+      <div class="glass-card rounded-3xl p-4 flex flex-col gap-3">
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span class="text-slate-300 font-semibold">Swing Sensitivity (Wrist-Flick)</span>
+            <span id="sensLabel" class="text-[#D4FF00] font-bold">Medium</span>
+          </div>
+          <input id="phoneSensSlider" type="range" min="1" max="10" value="6" class="w-full" />
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <button id="btnPhoneCalibrate" class="btn-sport rounded-xl py-2.5 text-xs font-bold text-white">
+            🎯 Recenter
+          </button>
+          <button id="btnPhoneSwapHand" class="btn-sport rounded-xl py-2.5 text-xs font-bold text-white">
+            ✋ Swap Hand
+          </button>
+          <button id="btnPhoneTestSwing" class="btn-sport rounded-xl py-2.5 text-xs font-bold text-[#D4FF00]">
+            ⚡ Tap Swing
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- SCREEN 4: PC 2.5D PERSPECTIVE TENNIS COURT & GAMEPLAY                 -->
+  <!-- ===================================================================== -->
+  <section id="screen-game" class="hidden flex-1 flex flex-col h-screen max-h-screen overflow-hidden">
+    <!-- Broadcast Scoreboard Top Bar -->
+    <header class="bg-slate-950/90 border-b border-slate-800 px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2 z-20">
+      <!-- Scoreboard -->
+      <div class="flex items-center gap-2 sm:gap-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 flex items-center gap-3">
+          <div class="flex items-center gap-2">
+            <span id="serveDotP1" class="w-2 h-2 rounded-full bg-[#D4FF00]"></span>
+            <span class="font-sport text-xs sm:text-sm font-bold text-[#D4FF00]">P1</span>
+            <span id="gamesP1" class="text-xs font-bold bg-slate-800 px-2 py-0.5 rounded text-slate-300">0</span>
+            <span id="ptsP1" class="font-sport text-lg sm:text-xl font-bold text-white w-8 text-center">0</span>
+          </div>
+          <div class="h-5 w-px bg-slate-700"></div>
+          <div class="flex items-center gap-2">
+            <span id="ptsP2" class="font-sport text-lg sm:text-xl font-bold text-white w-8 text-center">0</span>
+            <span id="gamesP2" class="text-xs font-bold bg-slate-800 px-2 py-0.5 rounded text-slate-300">0</span>
+            <span id="labelP2" class="font-sport text-xs sm:text-sm font-bold text-sky-400">BOT</span>
+            <span id="serveDotP2" class="w-2 h-2 rounded-full bg-transparent"></span>
+          </div>
+        </div>
+
+        <!-- Live Speed & Rally -->
+        <div class="hidden md:flex items-center gap-3 text-xs">
+          <div class="bg-slate-900/80 border border-slate-800 rounded-lg px-3 py-1.5">
+            <span class="text-slate-400">SPEED:</span>
+            <span id="hudSpeed" class="font-sport font-bold text-[#D4FF00] ml-1">-- km/h</span>
+          </div>
+          <div class="bg-slate-900/80 border border-slate-800 rounded-lg px-3 py-1.5">
+            <span class="text-slate-400">RALLY:</span>
+            <span id="hudRally" class="font-sport font-bold text-white ml-1">0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Room Code + Actions -->
+      <div class="flex items-center gap-2">
+        <div class="hidden sm:flex items-center gap-1.5 bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs">
+          <span class="text-slate-400">ROOM:</span>
+          <span id="hudRoomCode" class="font-sport font-bold text-[#D4FF00]">----</span>
+        </div>
+        <button id="btnMuteGame" class="btn-sport rounded-xl px-3 py-1.5 text-xs font-bold text-slate-200">🔊</button>
+        <button id="btnBackLobby" class="btn-sport rounded-xl px-3 py-1.5 text-xs font-bold text-slate-200">Lobby</button>
+      </div>
+    </header>
+
+    <!-- Main Canvas Container -->
+    <div id="canvasWrap" class="relative flex-1 w-full overflow-hidden bg-slate-950">
+      <canvas id="courtCanvas"></canvas>
+
+      <!-- Floating Callout Overlay -->
+      <div id="calloutBanner" class="pointer-events-none absolute inset-x-0 top-10 flex flex-col items-center justify-center opacity-0 transition-all duration-200 transform scale-90">
+        <div id="calloutText" class="font-sport text-4xl sm:text-6xl font-bold italic tracking-wider text-[#D4FF00] drop-shadow-[0_4px_18px_rgba(0,0,0,0.85)]">
+          FOREHAND!
+        </div>
+        <div id="calloutSub" class="text-xs sm:text-sm font-bold uppercase tracking-widest text-white bg-slate-900/80 px-3 py-1 rounded-full mt-1">
+          124 km/h
+        </div>
+      </div>
+
+      <!-- Match Win Modal Overlay -->
+      <div id="matchOverModal" class="hidden absolute inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 z-30">
+        <div class="glass-card rounded-3xl p-8 max-w-md w-full text-center">
+          <div class="text-4xl mb-2">🏆</div>
+          <h2 id="winnerTitle" class="font-sport text-3xl sm:text-4xl font-bold text-[#D4FF00] mb-2">PLAYER 1 WINS!</h2>
+          <p id="winnerSummary" class="text-slate-300 text-sm mb-6">Final Games: 2 - 0</p>
+          <div class="flex gap-3">
+            <button id="btnPlayAgain" class="btn-neon flex-1 rounded-2xl py-3.5 font-sport text-base uppercase">Play Again</button>
+            <button id="btnEndToLobby" class="btn-sport flex-1 rounded-2xl py-3.5 font-sport text-base uppercase text-white">Lobby</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Controls Hint Bar -->
+    <footer class="bg-slate-950/90 border-t border-slate-800 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] sm:text-xs text-slate-400">
+      <div id="controlsHint">
+        <span class="text-[#D4FF00] font-bold">PC Controls:</span> Click or <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-white">Space</kbd> to Toss/Swing • Move Mouse to Aim • <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-white">Shift</kbd> + Swing for Lob • <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-white">A/D</kbd> Nudge
+      </div>
+      <div id="servePrompt" class="font-bold text-[#D4FF00]">
+        Press SPACE / Click or Tap SERVE on Phone to Toss
+      </div>
+    </footer>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION LOGIC (PeerJS, Sensors, Audio, 2.5D Tennis Physics)       -->
+  <!-- ===================================================================== -->
+  <script>
+    (() => {
+      'use strict';
+
+      // ===================================================================
+      // 1. GLOBAL STATE & CONFIGURATION
+      // ===================================================================
+      const state = {
+        role: null, // 'pc' | 'phone'
+        roomCode: '',
+        mode: 'bot', // 'bot' | 'pvp'
+        difficulty: 'pro', // 'easy' | 'pro' | 'champion'
+        p1Hand: 'right', // 'right' | 'left'
+        p2Hand: 'right',
+        muted: false,
+        inMatch: false,
+        // PeerJS Host
+        hostPeer: null,
+        phoneConns: { p1: null, p2: null },
+        // PeerJS Phone
+        phonePeer: null,
+        hostConn: null,
+        phoneSlot: 'p1',
+        phoneHand: 'right',
+        wakeLock: null
+      };
+
+      // ===================================================================
+      // 2. UI HELPERS & TOASTS
+      // ===================================================================
+      const $ = (id) => document.getElementById(id);
+
+      function showToast(msg, type = 'info') {
+        const container = $('toastContainer');
+        const el = document.createElement('div');
+        const colors = {
+          info: 'border-slate-600 bg-slate-900/95 text-white',
+          success: 'border-emerald-500/60 bg-emerald-950/95 text-emerald-200',
+          warn: 'border-amber-500/60 bg-amber-950/95 text-amber-200',
+          error: 'border-rose-500/60 bg-rose-950/95 text-rose-200'
+        };
+        el.className = `pointer-events-auto border rounded-2xl px-4 py-3 text-xs font-semibold shadow-xl transition-all duration-300 ${colors[type] || colors.info}`;
+        el.textContent = msg;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transform = 'translateX(20px)';
+          setTimeout(() => el.remove(), 300);
+        }, 3200);
+      }
+
+      function showScreen(screenId) {
+        ['screen-landing', 'screen-lobby', 'screen-phone', 'screen-game'].forEach((id) => {
+          $(id).classList.toggle('hidden', id !== screenId);
+        });
+      }
+
+      function generateRoomCode() {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        let code = '';
+        for (let i = 0; i < 4; i++) {
+          code += chars[Math.floor(Math.random() * chars.length)];
+        }
+        return code;
+      }
+
+      // ===================================================================
+      // 3. WEB AUDIO API SYNTHESIZED SOUND EFFECTS
+      // ===================================================================
+      const SoundFX = (() => {
+        let ctx = null;
+        function ensureCtx() {
+          if (state.muted) return null;
+          if (!ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) ctx = new AudioCtx();
+          }
+          if (ctx && ctx.state === 'suspended') ctx.resume();
+          return ctx;
+        }
+
+        function playTone(freq, endFreq, duration, type = 'sine', gainVal = 0.2) {
+          const c = ensureCtx();
+          if (!c) return;
+          const now = c.currentTime;
+          const osc = c.createOscillator();
+          const gain = c.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+          gain.gain.setValueAtTime(gainVal, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.connect(gain);
+          gain.connect(c.destination);
+          osc.start(now);
+          osc.stop(now + duration);
+        }
+
+        return {
+          hit(power = 0.7) {
+            const base = 180 + power * 140;
+            playTone(base, 65, 0.11, 'triangle', 0.28 + power * 0.12);
+            playTone(base * 2.1, 120, 0.06, 'sine', 0.15);
+          },
+          smash() {
+            playTone(340, 55, 0.18, 'sawtooth', 0.3);
+            playTone(680, 110, 0.12, 'triangle', 0.22);
+          },
+          bounce() {
+            playTone(150, 75, 0.08, 'sine', 0.18);
+          },
+          net() {
+            playTone(95, 42, 0.16, 'square', 0.14);
+          },
+          toss() {
+            playTone(260, 440, 0.12, 'sine', 0.12);
+          },
+          point(win = true) {
+            if (win) {
+              playTone(523.25, 523.25, 0.12, 'triangle', 0.18);
+              setTimeout(() => playTone(659.25, 659.25, 0.14, 'triangle', 0.18), 90);
+              setTimeout(() => playTone(783.99, 783.99, 0.25, 'triangle', 0.2), 180);
+            } else {
+              playTone(310, 220, 0.24, 'sawtooth', 0.14);
+            }
+          }
+        };
+      })();
+
+      function toggleMute() {
+        state.muted = !state.muted;
+        const label = state.muted ? '🔇 Muted' : '🔊 Sound On';
+        $('btnMuteLobby').textContent = label;
+        $('btnMuteGame').textContent = state.muted ? '🔇' : '🔊';
+      }
+
+      // ===================================================================
+      // 4. PEERJS HOST LOGIC (PC)
+      // ===================================================================
+      function initHostPeer(customCode) {
+        if (state.hostPeer) {
+          try { state.hostPeer.destroy(); } catch (_) {}
+        }
+        state.phoneConns = { p1: null, p2: null };
+        updatePhoneSlotUI('p1', false);
+        updatePhoneSlotUI('p2', false);
+
+        state.roomCode = customCode || generateRoomCode();
+        $('roomCodeDisplay').textContent = state.roomCode;
+        $('hudRoomCode').textContent = state.roomCode;
+        $('hostPeerStatus').textContent = 'Connecting...';
+        $('hostPeerStatus').className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30';
+
+        const peerId = `mt-${state.roomCode}`;
+        const peer = new Peer(peerId, { debug: 1 });
+        state.hostPeer = peer;
+
+        peer.on('open', () => {
+          $('hostPeerStatus').textContent = 'Ready to Pair';
+          $('hostPeerStatus').className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+        });
+
+        peer.on('error', (err) => {
+          if (err.type === 'unavailable-id') {
+            initHostPeer(generateRoomCode());
+          } else {
+            $('hostPeerStatus').textContent = 'Offline (PC Mode OK)';
+            $('hostPeerStatus').className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30';
+            showToast('PeerJS network busy — PC controls still work!', 'warn');
+          }
+        });
+
+        peer.on('connection', (conn) => {
+          conn.on('data', (msg) => handlePhoneMessage(conn, msg));
+          conn.on('close', () => {
+            if (state.phoneConns.p1 === conn) {
+              state.phoneConns.p1 = null;
+              updatePhoneSlotUI('p1', false);
+              showToast('Player 1 Phone disconnected', 'warn');
+            } else if (state.phoneConns.p2 === conn) {
+              state.phoneConns.p2 = null;
+              updatePhoneSlotUI('p2', false);
+              showToast('Player 2 Phone disconnected', 'warn');
+            }
+          });
+        });
+      }
+
+      function handlePhoneMessage(conn, msg) {
+        if (!msg || typeof msg !== 'object') return;
+        const slot = msg.slot === 'p2' ? 'p2' : 'p1';
+
+        if (msg.type === 'hello') {
+          state.phoneConns[slot] = conn;
+          if (msg.hand === 'left' || msg.hand === 'right') {
+            setHandedness(slot, msg.hand);
+          }
+          updatePhoneSlotUI(slot, true, msg.hand || 'right');
+          showToast(`${slot.toUpperCase()} Phone connected!`, 'success');
+          conn.send({ type: 'welcome', roomCode: state.roomCode, slot });
+          return;
+        }
+
+        if (msg.type === 'hand') {
+          setHandedness(slot, msg.hand);
+          updatePhoneSlotUI(slot, true, msg.hand);
+          return;
+        }
+
+        if (msg.type === 'orient') {
+          // Live orientation for racket tilt & subtle aim preview
+          const player = slot === 'p1' ? game.p1 : game.p2;
+          if (player) {
+            player.liveTilt = msg.roll || 0;
+            player.liveAim = msg.aim || 0;
+          }
+          pulsePingDot(slot);
+          return;
+        }
+
+        if (msg.type === 'serve') {
+          if (state.inMatch) {
+            handleServeToss(slot);
+          }
+          return;
+        }
+
+        if (msg.type === 'swing') {
+          if (state.inMatch) {
+            handlePlayerSwing(slot, {
+              power: msg.power ?? 0.75,
+              aim: msg.aim ?? 0,
+              shotType: msg.shotType || 'forehand'
+            });
+          }
+        }
+      }
+
+      function sendHapticToPhone(slot, kind) {
+        const conn = state.phoneConns[slot];
+        if (conn && conn.open) {
+          conn.send({ type: 'haptic', kind });
+        }
+      }
+
+      function updatePhoneSlotUI(slot, connected, hand = 'right') {
+        const dot = $(slot === 'p1' ? 'p1PingDot' : 'p2PingDot');
+        const status = $(slot === 'p1' ? 'p1PhoneStatus' : 'p2PhoneStatus');
+        const badge = $(slot === 'p1' ? 'p1PhoneHandBadge' : 'p2PhoneHandBadge');
+
+        if (connected) {
+          dot.className = 'relative w-3 h-3 rounded-full bg-emerald-400 ping-dot';
+          status.textContent = 'Phone Connected • Live Gyro';
+          status.className = 'text-xs text-emerald-400 font-semibold';
+          badge.classList.remove('hidden');
+          badge.textContent = hand === 'left' ? 'L-Hand' : 'R-Hand';
+        } else {
+          dot.className = 'relative w-3 h-3 rounded-full bg-slate-600';
+          status.textContent = slot === 'p1' ? 'Waiting (Mouse/Keyboard ready)' : 'Waiting (Enter key ready)';
+          status.className = 'text-xs text-slate-400';
+          badge.classList.add('hidden');
+        }
+      }
+
+      function pulsePingDot(slot) {
+        const dot = $(slot === 'p1' ? 'p1PingDot' : 'p2PingDot');
+        if (!dot) return;
+        dot.style.transform = 'scale(1.3)';
+        setTimeout(() => { dot.style.transform = 'scale(1)'; }, 80);
+      }
+
+      function setHandedness(slot, hand) {
+        if (slot === 'p1') {
+          state.p1Hand = hand;
+          $('p1RightBtn').classList.toggle('active', hand === 'right');
+          $('p1LeftBtn').classList.toggle('active', hand === 'left');
+          $('p1HandHint').textContent = hand === 'right' ? 'Right-Handed' : 'Left-Handed';
+          if (game.p1) game.p1.hand = hand;
+        } else {
+          state.p2Hand = hand;
+          $('p2RightBtn').classList.toggle('active', hand === 'right');
+          $('p2LeftBtn').classList.toggle('active', hand === 'left');
+          $('p2HandHint').textContent = hand === 'right' ? 'Right-Handed' : 'Left-Handed';
+          if (game.p2) game.p2.hand = hand;
+        }
+      }
+
+      // ===================================================================
+      // 5. PHONE RACKET CONTROLLER & MOTION SENSORS
+      // ===================================================================
+      const phoneSensor = {
+        active: false,
+        alpha: 0,
+        beta: 0,
+        gamma: 0,
+        zeroAlpha: 0,
+        lastSwingTime: 0,
+        lastOrientSent: 0,
+        sensitivity: 6 // 1 (hardest) to 10 (easiest wrist flick)
+      };
+
+      async function requestWakeLock() {
+        try {
+          if ('wakeLock' in navigator) {
+            state.wakeLock = await navigator.wakeLock.request('screen');
+          }
+        } catch (_) {}
+      }
+
+      async function enablePhoneSensors() {
+        try {
+          if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+            const res = await DeviceMotionEvent.requestPermission();
+            if (res !== 'granted') showToast('Motion sensor permission denied', 'warn');
+          }
+          if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+            await DeviceOrientationEvent.requestPermission();
+          }
+        } catch (err) {
+          showToast('Sensor permission prompt skipped or unavailable', 'warn');
+        }
+
+        if (!phoneSensor.active) {
+          window.addEventListener('deviceorientation', onDeviceOrientation, true);
+          window.addEventListener('devicemotion', onDeviceMotion, true);
+          phoneSensor.active = true;
+        }
+        requestWakeLock();
+      }
+
+      function normalizeAngleDelta(angle, zero) {
+        let d = angle - zero;
+        while (d > 180) d -= 360;
+        while (d < -180) d += 360;
+        return d;
+      }
+
+      function onDeviceOrientation(e) {
+        if (e.alpha === null && e.beta === null && e.gamma === null) return;
+        phoneSensor.alpha = e.alpha || 0;
+        phoneSensor.beta = e.beta || 0;
+        phoneSensor.gamma = e.gamma || 0;
+
+        // Update live SVG racket visual
+        const roll = Math.max(-55, Math.min(55, phoneSensor.gamma));
+        const pitch = Math.max(-35, Math.min(35, phoneSensor.beta - 45));
+        $('phoneRacketSvg').style.transform = `rotate(${roll}deg) perspective(300px) rotateX(${pitch}deg)`;
+
+        // Throttled orientation stream (~25Hz)
+        const now = performance.now();
+        if (state.hostConn && state.hostConn.open && now - phoneSensor.lastOrientSent > 40) {
+          phoneSensor.lastOrientSent = now;
+          const yawDelta = normalizeAngleDelta(phoneSensor.alpha, phoneSensor.zeroAlpha);
+          const aim = Math.max(-1, Math.min(1, -yawDelta / 45));
+          state.hostConn.send({
+            type: 'orient',
+            slot: state.phoneSlot,
+            roll: roll / 55,
+            aim
+          });
+        }
+      }
+
+      function onDeviceMotion(e) {
+        const now = performance.now();
+        if (now - phoneSensor.lastSwingTime < 320) return; // 320ms cooldown
+
+        const rot = e.rotationRate || {};
+        const acc = e.acceleration || e.accelerationIncludingGravity || {};
+
+        const rAlpha = rot.alpha || 0;
+        const rBeta = rot.beta || 0;
+        const rGamma = rot.gamma || 0;
+        const rotMag = Math.sqrt(rAlpha * rAlpha + rBeta * rBeta + rGamma * rGamma);
+
+        const ax = acc.x || 0;
+        const ay = acc.y || 0;
+        const az = acc.z || 0;
+        const accMag = Math.sqrt(ax * ax + ay * ay + az * az);
+
+        // Safe wrist-flick thresholds scaled by sensitivity slider (1..10)
+        const sensFactor = (11 - phoneSensor.sensitivity) / 5; // ~0.2 to 2.0
+        const rotThreshold = 155 * sensFactor;
+        const accThreshold = 11.5 * sensFactor;
+
+        if (rotMag > rotThreshold || accMag > accThreshold) {
+          phoneSensor.lastSwingTime = now;
+
+          // Compute normalized power (0.45 to 1.0)
+          const normRot = Math.min(1, rotMag / (rotThreshold * 2.4));
+          const normAcc = Math.min(1, accMag / (accThreshold * 2.2));
+          const power = Math.max(0.45, Math.min(1, Math.max(normRot, normAcc)));
+
+          // Classify shot type (mirrored for Left vs. Right hand)
+          const isLeft = state.phoneHand === 'left';
+          const swingDir = (rGamma + rAlpha * 0.5) * (isLeft ? -1 : 1);
+          let shotType = swingDir >= 0 ? 'forehand' : 'backhand';
+
+          // Check Smash (high power + downward pitch) or Lob (upward tilt)
+          if (power > 0.84 && phoneSensor.beta < 25) {
+            shotType = 'smash';
+          } else if (phoneSensor.beta > 68) {
+            shotType = 'lob';
+          }
+
+          const yawDelta = normalizeAngleDelta(phoneSensor.alpha, phoneSensor.zeroAlpha);
+          const aim = Math.max(-1, Math.min(1, -yawDelta / 42));
+
+          triggerPhoneSwing(power, aim, shotType);
+        }
+      }
+
+      function triggerPhoneSwing(power, aim, shotType) {
+        const pct = Math.round(power * 100);
+        $('phonePowerBar').style.width = `${pct}%`;
+        $('phonePowerVal').textContent = `${pct}%`;
+        $('phoneLastShot').textContent = `${shotType.toUpperCase()} • ${pct}%`;
+
+        if (navigator.vibrate) navigator.vibrate(25);
+
+        if (state.hostConn && state.hostConn.open) {
+          state.hostConn.send({
+            type: 'swing',
+            slot: state.phoneSlot,
+            power,
+            aim,
+            shotType
+          });
+        }
+      }
+
+      async function connectPhoneToHost() {
+        const code = $('phoneRoomInput').value.trim().toUpperCase();
+        if (code.length !== 4) {
+          showToast('Enter the 4-character Room Code from your PC', 'warn');
+          return;
+        }
+
+        await enablePhoneSensors();
+
+        $('phoneConnBadge').textContent = 'Connecting...';
+        $('phoneConnBadge').className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40';
+
+        if (state.phonePeer) {
+          try { state.phonePeer.destroy(); } catch (_) {}
+        }
+
+        const peer = new Peer({ debug: 1 });
+        state.phonePeer = peer;
+
+        peer.on('open', () => {
+          const conn = peer.connect(`mt-${code}`, { reliable: true });
+          state.hostConn = conn;
+
+          conn.on('open', () => {
+            $('phoneConnBadge').textContent = `Connected (${code})`;
+            $('phoneConnBadge').className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+            $('phoneSetupPanel').classList.add('hidden');
+            $('phoneActivePanel').classList.remove('hidden');
+            updatePhoneActiveMeta();
+
+            phoneSensor.zeroAlpha = phoneSensor.alpha;
+            conn.send({
+              type: 'hello',
+              slot: state.phoneSlot,
+              hand: state.phoneHand
+            });
+            showToast('Connected to PC Court!', 'success');
+          });
+
+          conn.on('data', (msg) => {
+            if (msg && msg.type === 'haptic' && navigator.vibrate) {
+              if (msg.kind === 'smash') navigator.vibrate([60, 30, 80]);
+              else navigator.vibrate(45);
+            }
+          });
+
+          conn.on('close', () => {
+            $('phoneConnBadge').textContent = 'Disconnected';
+            $('phoneConnBadge').className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40';
+            $('phoneSetupPanel').classList.remove('hidden');
+            $('phoneActivePanel').classList.add('hidden');
+            showToast('Disconnected from PC Host', 'warn');
+          });
+        });
+
+        peer.on('error', () => {
+          $('phoneConnBadge').textContent = 'Error';
+          showToast('Could not reach PC Room Code. Check the code and try again.', 'error');
+        });
+      }
+
+      function updatePhoneActiveMeta() {
+        $('phoneActiveMeta').textContent = `${state.phoneSlot.toUpperCase()} • ${state.phoneHand === 'left' ? 'Left' : 'Right'} Hand`;
+      }
+
+      // ===================================================================
+      // 6. 2.5D PERSPECTIVE TENNIS COURT & GAME ENGINE
+      // ===================================================================
+      const COURT = {
+        halfW: 4.11,   // Singles half-width (meters)
+        halfL: 11.88,  // Baseline distance from net (meters)
+        netH: 0.95,
+        gravity: 16.5  // Snappy arcade-realistic tennis gravity
+      };
+
+      const SCORE_NAMES = ['0', '15', '30', '40'];
+
+      const game = {
+        canvas: null,
+        ctx: null,
+        width: 0,
+        height: 0,
+        lastTime: 0,
+        // Match state
+        phase: 'serve_wait', // 'serve_wait' | 'serve_toss' | 'rally' | 'point_over' | 'match_over'
+        server: 'p1',
+        pts: { p1: 0, p2: 0 },
+        games: { p1: 0, p2: 0 },
+        rallyCount: 0,
+        lastHitter: null,
+        bouncesOnSide: 0,
+        phaseTimer: 0,
+        // Entities
+        p1: null,
+        p2: null,
+        ball: null,
+        trail: [],
+        keys: {},
+        mouseAim: 0
+      };
+
+      function createPlayer(id, yPos, hand) {
+        return {
+          id,
+          x: 0,
+          y: yPos,
+          hand,
+          swingTimer: 0,
+          swingType: 'forehand',
+          liveTilt: 0,
+          liveAim: 0,
+          botSwingDelay: 0
+        };
+      }
+
+      function resetBallForServe() {
+        const srv = game.server === 'p1' ? game.p1 : game.p2;
+        const sideSign = game.server === 'p1' ? -1 : 1;
+        srv.x = (game.pts.p1 + game.pts.p2) % 2 === 0 ? (sideSign * -1.2) : (sideSign * 1.2);
+        const opp = game.server === 'p1' ? game.p2 : game.p1;
+        opp.x = -srv.x * 0.7;
+
+        game.ball = {
+          x: srv.x + (srv.hand === 'right' ? 0.35 : -0.35) * (game.server === 'p1' ? 1 : -1),
+          y: srv.y + (game.server === 'p1' ? 0.3 : -0.3),
+          z: 1.15,
+          vx: 0,
+          vy: 0,
+          vz: 0,
+          active: false
+        };
+        game.trail = [];
+        game.phase = 'serve_wait';
+        game.rallyCount = 0;
+        game.bouncesOnSide = 0;
+        game.lastHitter = null;
+        $('hudRally').textContent = '0';
+
+        if (game.server === 'p2' && state.mode === 'bot') {
+          $('servePrompt').textContent = 'Bot is preparing to serve...';
+          game.phaseTimer = 0.85;
+        } else {
+          $('servePrompt').textContent = `${game.server.toUpperCase()} Serve: Press SPACE / Click or Tap SERVE on Phone`;
+        }
+      }
+
+      function startMatch() {
+        state.inMatch = true;
+        showScreen('screen-game');
+        $('matchOverModal').classList.add('hidden');
+        $('labelP2').textContent = state.mode === 'bot' ? `BOT (${state.difficulty.toUpperCase()})` : 'P2';
+
+        game.pts = { p1: 0, p2: 0 };
+        game.games = { p1: 0, p2: 0 };
+        game.server = 'p1';
+        game.p1 = createPlayer('p1', -COURT.halfL + 0.6, state.p1Hand);
+        game.p2 = createPlayer('p2', COURT.halfL - 0.6, state.p2Hand);
+
+        resizeCanvas();
+        updateScoreboardUI();
+        resetBallForServe();
+      }
+
+      function handleServeToss(slot) {
+        if (game.phase !== 'serve_wait' || game.server !== slot) return;
+        game.phase = 'serve_toss';
+        game.ball.vz = 7.4;
+        game.ball.active = true;
+        SoundFX.toss();
+        $('servePrompt').textContent = 'SWING NOW to hit the serve!';
+      }
+
+      function handlePlayerSwing(slot, opts) {
+        const player = slot === 'p1' ? game.p1 : game.p2;
+        if (!player) return;
+
+        // Trigger swing animation immediately
+        player.swingTimer = 0.28;
+        player.swingType = opts.shotType || 'forehand';
+
+        // If waiting to serve and user swings, auto-toss first
+        if (game.phase === 'serve_wait' && game.server === slot) {
+          handleServeToss(slot);
+          return;
+        }
+
+        // Check if ball is in strike window
+        if (game.phase === 'serve_toss' && game.server === slot) {
+          if (game.ball.z > 1.0 && game.ball.z < 3.4) {
+            executeBallHit(slot, opts, true);
+          }
+          return;
+        }
+
+        if (game.phase === 'rally') {
+          // Can only hit if ball wasn't just hit by the same player
+          if (game.lastHitter === slot) return;
+          const dx = game.ball.x - player.x;
+          const dy = game.ball.y - player.y;
+          const dist = Math.hypot(dx, dy);
+
+          if (dist < 2.65 && game.ball.z < 3.1) {
+            executeBallHit(slot, opts, false);
+          }
+        }
+      }
+
+      function executeBallHit(slot, opts, isServe) {
+        const dirY = slot === 'p1' ? 1 : -1;
+        const power = Math.max(0.45, Math.min(1, opts.power || 0.75));
+        const aim = Math.max(-1, Math.min(1, opts.aim || 0));
+        const shotType = opts.shotType || 'forehand';
+
+        // Target coordinates on opponent's side
+        const targetX = aim * (COURT.halfW - 0.35);
+        const depth = shotType === 'lob' ? 10.6 : (isServe ? 5.8 : 7.0 + power * 4.1);
+        const targetY = dirY * depth;
+
+        // Flight time based on power & shot type
+        let flightTime = shotType === 'lob' ? 1.45 : (shotType === 'smash' ? 0.62 : (1.12 - power * 0.38));
+        if (isServe) flightTime = 0.78 - power * 0.16;
+
+        game.ball.vx = (targetX - game.ball.x) / flightTime;
+        game.ball.vy = (targetY - game.ball.y) / flightTime;
+        game.ball.vz = (0 - game.ball.z + 0.5 * COURT.gravity * flightTime * flightTime) / flightTime;
+
+        game.phase = 'rally';
+        game.lastHitter = slot;
+        game.bouncesOnSide = 0;
+        game.rallyCount++;
+        $('hudRally').textContent = String(game.rallyCount);
+        $('servePrompt').textContent = '';
+
+        // Speed readout in km/h
+        const speedMs = Math.hypot(game.ball.vx, game.ball.vy, game.ball.vz);
+        const kmh = Math.round(speedMs * 4.4);
+        $('hudSpeed').textContent = `${kmh} km/h`;
+
+        // Audio & Haptics
+        if (shotType === 'smash') {
+          SoundFX.smash();
+          sendHapticToPhone(slot, 'smash');
+        } else {
+          SoundFX.hit(power);
+          sendHapticToPhone(slot, 'hit');
+        }
+
+        const label = isServe ? 'SERVE!' : `${shotType.toUpperCase()}!`;
+        showCallout(label, `${kmh} km/h`);
+      }
+
+      function awardPoint(winner, reason) {
+        if (game.phase === 'point_over' || game.phase === 'match_over') return;
+        game.phase = 'point_over';
+        game.phaseTimer = 1.65;
+
+        const loser = winner === 'p1' ? 'p2' : 'p1';
+        SoundFX.point(winner === 'p1');
+        showCallout(reason, `${winner.toUpperCase()} POINT`);
+
+        // Real tennis scoring (0, 15, 30, 40, Deuce, Ad)
+        game.pts[winner]++;
+        if (game.pts[winner] >= 4 && game.pts[winner] - game.pts[loser] >= 2) {
+          game.games[winner]++;
+          game.pts = { p1: 0, p2: 0 };
+          game.server = game.server === 'p1' ? 'p2' : 'p1';
+
+          if (game.games[winner] >= 2) {
+            game.phase = 'match_over';
+            $('winnerTitle').textContent = winner === 'p1' ? 'PLAYER 1 WINS!' : (state.mode === 'bot' ? 'BOT WINS!' : 'PLAYER 2 WINS!');
+            $('winnerSummary').textContent = `Final Games: ${game.games.p1} - ${game.games.p2}`;
+            $('matchOverModal').classList.remove('hidden');
+          }
+        }
+        updateScoreboardUI();
+      }
+
+      function updateScoreboardUI() {
+        const p1 = game.pts.p1;
+        const p2 = game.pts.p2;
+        let t1 = SCORE_NAMES[Math.min(3, p1)];
+        let t2 = SCORE_NAMES[Math.min(3, p2)];
+        if (p1 >= 3 && p2 >= 3) {
+          if (p1 === p2) { t1 = '40'; t2 = '40'; }
+          else if (p1 > p2) { t1 = 'AD'; t2 = '40'; }
+          else { t1 = '40'; t2 = 'AD'; }
+        }
+        $('ptsP1').textContent = t1;
+        $('ptsP2').textContent = t2;
+        $('gamesP1').textContent = String(game.games.p1);
+        $('gamesP2').textContent = String(game.games.p2);
+        $('serveDotP1').className = `w-2 h-2 rounded-full ${game.server === 'p1' ? 'bg-[#D4FF00]' : 'bg-transparent'}`;
+        $('serveDotP2').className = `w-2 h-2 rounded-full ${game.server === 'p2' ? 'bg-sky-400' : 'bg-transparent'}`;
+      }
+
+      let calloutTimeout = null;
+      function showCallout(title, sub) {
+        const el = $('calloutBanner');
+        $('calloutText').textContent = title;
+        $('calloutSub').textContent = sub || '';
+        el.style.opacity = '1';
+        el.style.transform = 'scale(1)';
+        clearTimeout(calloutTimeout);
+        calloutTimeout = setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transform = 'scale(0.9)';
+        }, 950);
+      }
+
+      // ===================================================================
+      // 7. PHYSICS UPDATE & BOT AI
+      // ===================================================================
+      function updateGame(dt) {
+        if (!state.inMatch || !game.p1 || !game.p2) return;
+
+        // Decay swing animations
+        if (game.p1.swingTimer > 0) game.p1.swingTimer = Math.max(0, game.p1.swingTimer - dt);
+        if (game.p2.swingTimer > 0) game.p2.swingTimer = Math.max(0, game.p2.swingTimer - dt);
+
+        // Point-over pause
+        if (game.phase === 'point_over') {
+          game.phaseTimer -= dt;
+          if (game.phaseTimer <= 0) resetBallForServe();
+          return;
+        }
+        if (game.phase === 'match_over') return;
+
+        // Bot Serve automation
+        if (game.phase === 'serve_wait' && game.server === 'p2' && state.mode === 'bot') {
+          game.phaseTimer -= dt;
+          if (game.phaseTimer <= 0) {
+            handleServeToss('p2');
+          }
+          return;
+        }
+        if (game.phase === 'serve_toss' && game.server === 'p2' && state.mode === 'bot') {
+          if (game.ball.vz < 0 && game.ball.z < 2.2) {
+            handlePlayerSwing('p2', { power: 0.72, aim: (Math.random() - 0.5) * 1.4, shotType: 'forehand' });
+          }
+        }
+
+        // Update Ball Physics
+        if (game.ball.active) {
+          const prevY = game.ball.y;
+          game.ball.x += game.ball.vx * dt;
+          game.ball.y += game.ball.vy * dt;
+          game.ball.z += game.ball.vz * dt;
+          game.ball.vz -= COURT.gravity * dt;
+
+          // Record trail
+          game.trail.push({ x: game.ball.x, y: game.ball.y, z: game.ball.z });
+          if (game.trail.length > 14) game.trail.shift();
+
+          // Net collision check (crossing y = 0)
+          if ((prevY < 0 && game.ball.y >= 0) || (prevY > 0 && game.ball.y <= 0)) {
+            if (game.ball.z < COURT.netH) {
+              SoundFX.net();
+              const winner = game.lastHitter === 'p1' ? 'p2' : 'p1';
+              awardPoint(winner, 'NET!');
+              return;
+            }
+          }
+
+          // Ground bounce check
+          if (game.ball.z <= 0) {
+            game.ball.z = 0;
+            if (game.phase === 'serve_toss') {
+              // Missed serve toss — reset
+              resetBallForServe();
+              return;
+            }
+
+            SoundFX.bounce();
+            game.ball.vz = Math.abs(game.ball.vz) * 0.72;
+            game.ball.vx *= 0.88;
+            game.ball.vy *= 0.88;
+            game.bouncesOnSide++;
+
+            // Check Out of Bounds on 1st bounce
+            if (game.bouncesOnSide === 1) {
+              const inX = Math.abs(game.ball.x) <= COURT.halfW + 0.15;
+              const inY = Math.abs(game.ball.y) <= COURT.halfL + 0.15;
+              if (!inX || !inY) {
+                const winner = game.lastHitter === 'p1' ? 'p2' : 'p1';
+                awardPoint(winner, 'OUT!');
+                return;
+              }
+            } else if (game.bouncesOnSide >= 2) {
+              // Double bounce -> point to last hitter
+              const winner = game.lastHitter || 'p1';
+              awardPoint(winner, game.rallyCount === 1 ? 'ACE!' : 'WINNER!');
+              return;
+            }
+          }
+        }
+
+        // Wii-Sports-style Auto-Run Positioning + Optional Keyboard Nudge
+        updatePlayerPosition(game.p1, dt, -1);
+        updatePlayerPosition(game.p2, dt, 1);
+
+        // Bot AI Swing Logic
+        if (state.mode === 'bot' && game.phase === 'rally' && game.lastHitter === 'p1') {
+          const dist = Math.hypot(game.ball.x - game.p2.x, game.ball.y - game.p2.y);
+          if (dist < 1.85 && game.ball.y > 4.5 && game.ball.z < 2.6) {
+            const diffCfg = {
+              easy: { accuracy: 0.55, power: 0.58, missChance: 0.18 },
+              pro: { accuracy: 0.82, power: 0.76, missChance: 0.06 },
+              champion: { accuracy: 0.95, power: 0.9, missChance: 0.01 }
+            }[state.difficulty];
+
+            if (Math.random() > diffCfg.missChance) {
+              const aim = (Math.random() - 0.5) * 1.7 * diffCfg.accuracy;
+              const shot = game.ball.z > 2.0 ? 'smash' : (game.ball.x < game.p2.x ? 'backhand' : 'forehand');
+              handlePlayerSwing('p2', { power: diffCfg.power, aim, shotType: shot });
+            }
+          }
+        }
+      }
+
+      function updatePlayerPosition(player, dt, sideSign) {
+        const isIncoming = game.phase === 'rally' && ((sideSign === -1 && game.ball.vy < 0) || (sideSign === 1 && game.ball.vy > 0));
+        const speed = (player.id === 'p2' && state.mode === 'bot')
+          ? ({ easy: 4.5, pro: 6.4, champion: 8.2 }[state.difficulty])
+          : 7.2;
+
+        let targetX = isIncoming ? game.ball.x : 0;
+        targetX = Math.max(-COURT.halfW - 0.8, Math.min(COURT.halfW + 0.8, targetX));
+
+        const diff = targetX - player.x;
+        if (Math.abs(diff) > 0.05) {
+          player.x += Math.sign(diff) * Math.min(Math.abs(diff), speed * dt);
+        }
+
+        // Manual keyboard nudge
+        if (player.id === 'p1') {
+          if (game.keys['KeyA'] || game.keys['ArrowLeft']) player.x -= 4.5 * dt;
+          if (game.keys['KeyD'] || game.keys['ArrowRight']) player.x += 4.5 * dt;
+        } else if (state.mode === 'pvp') {
+          if (game.keys['KeyJ']) player.x -= 4.5 * dt;
+          if (game.keys['KeyL']) player.x += 4.5 * dt;
+        }
+        player.x = Math.max(-COURT.halfW - 1.1, Math.min(COURT.halfW + 1.1, player.x));
+      }
+
+      // ===================================================================
+      // 8. 2.5D PERSPECTIVE PROJECTION & RENDERING
+      // ===================================================================
+      function project(x, y, z) {
+        // Camera positioned behind P1 looking toward P2
+        const camY = -20.5;
+        const camZ = 8.4;
+        const depth = Math.max(1.5, y - camY);
+        const fov = Math.min(game.width, game.height * 1.45) * 0.92;
+        const scale = fov / depth;
+        const sx = game.width * 0.5 + x * scale;
+        const sy = game.height * 0.34 + (camZ - z) * scale * 0.72;
+        return { sx, sy, scale };
+      }
+
+      function renderCourt() {
+        const ctx = game.ctx;
+        if (!ctx) return;
+
+        // Stadium Apron Background
+        const bgGrad = ctx.createLinearGradient(0, 0, 0, game.height);
+        bgGrad.addColorStop(0, '#091124');
+        bgGrad.addColorStop(0.35, '#0F2942');
+        bgGrad.addColorStop(1, '#064E3B');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, game.width, game.height);
+
+        // Court Surface Polygon (US-Open Blue)
+        const cFL = project(-COURT.halfW, COURT.halfL, 0);
+        const cFR = project(COURT.halfW, COURT.halfL, 0);
+        const cNR = project(COURT.halfW, -COURT.halfL, 0);
+        const cNL = project(-COURT.halfW, -COURT.halfL, 0);
+
+        ctx.beginPath();
+        ctx.moveTo(cFL.sx, cFL.sy);
+        ctx.lineTo(cFR.sx, cFR.sy);
+        ctx.lineTo(cNR.sx, cNR.sy);
+        ctx.lineTo(cNL.sx, cNL.sy);
+        ctx.closePath();
+        const courtGrad = ctx.createLinearGradient(0, cFL.sy, 0, cNL.sy);
+        courtGrad.addColorStop(0, '#1E40AF');
+        courtGrad.addColorStop(1, '#2563EB');
+        ctx.fillStyle = courtGrad;
+        ctx.fill();
+
+        // Crisp White Court Lines
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        // Service Lines & Center Service Line
+        drawCourtLine(-COURT.halfW, 6.4, COURT.halfW, 6.4);
+        drawCourtLine(-COURT.halfW, -6.4, COURT.halfW, -6.4);
+        drawCourtLine(0, -6.4, 0, 6.4);
+        // Center marks
+        drawCourtLine(0, COURT.halfL, 0, COURT.halfL - 0.4);
+        drawCourtLine(0, -COURT.halfL, 0, -COURT.halfL + 0.4);
+
+        // Draw Far Player (P2 / Bot)
+        drawPlayer(game.p2, '#38BDF8', '#0284C7');
+
+        // Draw 3D Net with Shadow
+        drawNet();
+
+        // Draw Ball (with shadow, trail & timing ring)
+        drawBall();
+
+        // Draw Near Player (P1)
+        drawPlayer(game.p1, '#D4FF00', '#16A34A');
+      }
+
+      function drawCourtLine(x1, y1, x2, y2) {
+        const ctx = game.ctx;
+        const p1 = project(x1, y1, 0);
+        const p2 = project(x2, y2, 0);
+        ctx.beginPath();
+        ctx.moveTo(p1.sx, p1.sy);
+        ctx.lineTo(p2.sx, p2.sy);
+        ctx.stroke();
+      }
+
+      function drawNet() {
+        const ctx = game.ctx;
+        const nL0 = project(-COURT.halfW - 0.5, 0, 0);
+        const nR0 = project(COURT.halfW + 0.5, 0, 0);
+        const nL1 = project(-COURT.halfW - 0.5, 0, COURT.netH);
+        const nR1 = project(COURT.halfW + 0.5, 0, COURT.netH);
+
+        // Net shadow
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+        ctx.beginPath();
+        ctx.moveTo(nL0.sx, nL0.sy);
+        ctx.lineTo(nR0.sx, nR0.sy);
+        ctx.lineTo(nR0.sx, nR0.sy + 12);
+        ctx.lineTo(nL0.sx, nL0.sy + 12);
+        ctx.closePath();
+        ctx.fill();
+
+        // Net mesh
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+        ctx.beginPath();
+        ctx.moveTo(nL0.sx, nL0.sy);
+        ctx.lineTo(nR0.sx, nR0.sy);
+        ctx.lineTo(nR1.sx, nR1.sy);
+        ctx.lineTo(nL1.sx, nL1.sy);
+        ctx.closePath();
+        ctx.fill();
+
+        // Top white net tape
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(nL1.sx, nL1.sy);
+        ctx.lineTo(nR1.sx, nR1.sy);
+        ctx.stroke();
+      }
+
+      function drawPlayer(player, accentColor, shirtColor) {
+        if (!player) return;
+        const ctx = game.ctx;
+        const base = project(player.x, player.y, 0);
+        const s = base.scale * 0.042;
+
+        // Ground shadow
+        ctx.fillStyle = 'rgba(0,0,0,0.35)';
+        ctx.beginPath();
+        ctx.ellipse(base.sx, base.sy, 16 * s, 6 * s, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Legs
+        ctx.strokeStyle = '#E2E8F0';
+        ctx.lineWidth = 4.5 * s;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(base.sx - 6 * s, base.sy - 2 * s);
+        ctx.lineTo(base.sx - 5 * s, base.sy - 20 * s);
+        ctx.moveTo(base.sx + 6 * s, base.sy - 2 * s);
+        ctx.lineTo(base.sx + 5 * s, base.sy - 20 * s);
+        ctx.stroke();
+
+        // Torso
+        ctx.fillStyle = shirtColor;
+        ctx.beginPath();
+        ctx.roundRect(base.sx - 11 * s, base.sy - 42 * s, 22 * s, 24 * s, 6 * s);
+        ctx.fill();
+
+        // Head
+        ctx.fillStyle = '#FDE68A';
+        ctx.beginPath();
+        ctx.arc(base.sx, base.sy - 51 * s, 8.5 * s, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Racket Hand (Flips cleanly for Left vs. Right hand!)
+        const isNear = player.id === 'p1';
+        const handSide = (player.hand === 'right' ? 1 : -1) * (isNear ? 1 : -1);
+        const swingProg = player.swingTimer > 0 ? Math.sin((player.swingTimer / 0.28) * Math.PI) : 0;
+        const swingDir = player.swingType === 'backhand' ? -1 : 1;
+
+        const shoulderX = base.sx + handSide * 11 * s;
+        const shoulderY = base.sy - 36 * s;
+        const angle = (handSide * 0.45) + (player.liveTilt * 0.4) - (swingProg * 1.9 * handSide * swingDir);
+
+        ctx.save();
+        ctx.translate(shoulderX, shoulderY);
+        ctx.rotate(angle);
+
+        // Arm
+        ctx.strokeStyle = '#FDE68A';
+        ctx.lineWidth = 4 * s;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(0, -16 * s);
+        ctx.stroke();
+
+        // Racket Handle & Head
+        ctx.strokeStyle = accentColor;
+        ctx.lineWidth = 3 * s;
+        ctx.beginPath();
+        ctx.moveTo(0, -16 * s);
+        ctx.lineTo(0, -25 * s);
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(212, 255, 0, 0.22)';
+        ctx.beginPath();
+        ctx.ellipse(0, -34 * s, 8 * s, 11 * s, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function drawBall() {
+        const b = game.ball;
+        if (!b) return;
+        const ctx = game.ctx;
+
+        // Speed Trail
+        for (let i = 0; i < game.trail.length; i++) {
+          const t = game.trail[i];
+          const tp = project(t.x, t.y, t.z);
+          const alpha = (i / game.trail.length) * 0.45;
+          ctx.fillStyle = `rgba(212, 255, 0, ${alpha})`;
+          ctx.beginPath();
+          ctx.arc(tp.sx, tp.sy, Math.max(2, tp.scale * 0.11 * (i / game.trail.length)), 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Ground Shadow
+        const sh = project(b.x, b.y, 0);
+        const shadowScale = Math.max(0.35, 1 - b.z * 0.12);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+        ctx.beginPath();
+        ctx.ellipse(sh.sx, sh.sy, sh.scale * 0.18 * shadowScale, sh.scale * 0.08 * shadowScale, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Ball Sphere
+        const bp = project(b.x, b.y, b.z);
+        const r = Math.max(4, bp.scale * 0.15);
+
+        // Visual Timing Ring when in striking range of P1
+        if (game.phase === 'rally' && game.lastHitter !== 'p1') {
+          const dist = Math.hypot(b.x - game.p1.x, b.y - game.p1.y);
+          if (dist < 3.4) {
+            const sweet = dist < 1.9;
+            ctx.strokeStyle = sweet ? '#D4FF00' : 'rgba(56, 189, 248, 0.7)';
+            ctx.lineWidth = sweet ? 3.5 : 2;
+            ctx.beginPath();
+            ctx.arc(bp.sx, bp.sy, r + Math.max(4, (dist / 3.4) * 26), 0, Math.PI * 2);
+            ctx.stroke();
+          }
+        }
+
+        ctx.fillStyle = '#D4FF00';
+        ctx.beginPath();
+        ctx.arc(bp.sx, bp.sy, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      }
+
+      function resizeCanvas() {
+        const wrap = $('canvasWrap');
+        if (!wrap || !game.canvas) return;
+        const rect = wrap.getBoundingClientRect();
+        game.width = rect.width;
+        game.height = rect.height;
+        game.canvas.width = rect.width;
+        game.canvas.height = rect.height;
+      }
+
+      function gameLoop(ts) {
+        const dt = Math.min(0.05, (ts - (game.lastTime || ts)) / 1000);
+        game.lastTime = ts;
+
+        if (state.inMatch) {
+          updateGame(dt);
+          renderCourt();
+        }
+        requestAnimationFrame(gameLoop);
+      }
+
+      // ===================================================================
+      // 9. EVENT LISTENERS & INITIALIZATION
+      // ===================================================================
+      function bindEvents() {
+        // Role Selection
+        $('btnRolePC').addEventListener('click', () => {
+          state.role = 'pc';
+          showScreen('screen-lobby');
+          if (!state.hostPeer) initHostPeer();
+        });
+
+        $('btnRolePhone').addEventListener('click', () => {
+          state.role = 'phone';
+          showScreen('screen-phone');
+        });
+
+        // Lobby Controls
+        $('btnLobbyBack').addEventListener('click', () => showScreen('screen-landing'));
+        $('btnMuteLobby').addEventListener('click', toggleMute);
+        $('btnMuteGame').addEventListener('click', toggleMute);
+
+        $('modeBotBtn').addEventListener('click', () => {
+          state.mode = 'bot';
+          $('modeBotBtn').classList.add('active');
+          $('modePvpBtn').classList.remove('active');
+          $('botDifficultyWrap').classList.remove('hidden');
+          $('p2HandWrap').classList.add('hidden');
+          $('p2PhoneCard').classList.add('hidden');
+        });
+
+        $('modePvpBtn').addEventListener('click', () => {
+          state.mode = 'pvp';
+          $('modePvpBtn').classList.add('active');
+          $('modeBotBtn').classList.remove('active');
+          $('botDifficultyWrap').classList.add('hidden');
+          $('p2HandWrap').classList.remove('hidden');
+          $('p2PhoneCard').classList.remove('hidden');
+        });
+
+        document.querySelectorAll('.diff-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.difficulty = btn.dataset.diff;
+            document.querySelectorAll('.diff-btn').forEach((b) => b.classList.toggle('active', b === btn));
+          });
+        });
+
+        $('p1RightBtn').addEventListener('click', () => setHandedness('p1', 'right'));
+        $('p1LeftBtn').addEventListener('click', () => setHandedness('p1', 'left'));
+        $('p2RightBtn').addEventListener('click', () => setHandedness('p2', 'right'));
+        $('p2LeftBtn').addEventListener('click', () => setHandedness('p2', 'left'));
+
+        $('btnNewRoom').addEventListener('click', () => initHostPeer(generateRoomCode()));
+
+        $('btnCopyLink').addEventListener('click', () => {
+          const url = `${window.location.origin}${window.location.pathname}?room=${state.roomCode}`;
+          const ta = document.createElement('textarea');
+          ta.value = url;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+          showToast('Phone pairing link copied!', 'success');
+        });
+
+        $('btnStartMatch').addEventListener('click', startMatch);
+
+        // Phone Controller Events
+        $('btnPhoneBack').addEventListener('click', () => showScreen('screen-landing'));
+        $('phoneSlotP1').addEventListener('click', () => {
+          state.phoneSlot = 'p1';
+          $('phoneSlotP1').classList.add('active');
+          $('phoneSlotP2').classList.remove('active');
+        });
+        $('phoneSlotP2').addEventListener('click', () => {
+          state.phoneSlot = 'p2';
+          $('phoneSlotP2').classList.add('active');
+          $('phoneSlotP1').classList.remove('active');
+        });
+        $('phoneHandRight').addEventListener('click', () => {
+          state.phoneHand = 'right';
+          $('phoneHandRight').classList.add('active');
+          $('phoneHandLeft').classList.remove('active');
+        });
+        $('phoneHandLeft').addEventListener('click', () => {
+          state.phoneHand = 'left';
+          $('phoneHandLeft').classList.add('active');
+          $('phoneHandRight').classList.remove('active');
+        });
+
+        $('btnPhoneConnect').addEventListener('click', connectPhoneToHost);
+
+        $('btnPhoneServe').addEventListener('click', () => {
+          if (navigator.vibrate) navigator.vibrate(20);
+          if (state.hostConn && state.hostConn.open) {
+            state.hostConn.send({ type: 'serve', slot: state.phoneSlot });
+          }
+        });
+
+        $('btnPhoneCalibrate').addEventListener('click', () => {
+          phoneSensor.zeroAlpha = phoneSensor.alpha;
+          showToast('Racket center calibrated!', 'success');
+        });
+
+        $('btnPhoneSwapHand').addEventListener('click', () => {
+          state.phoneHand = state.phoneHand === 'right' ? 'left' : 'right';
+          updatePhoneActiveMeta();
+          if (state.hostConn && state.hostConn.open) {
+            state.hostConn.send({ type: 'hand', slot: state.phoneSlot, hand: state.phoneHand });
+          }
+        });
+
+        $('btnPhoneTestSwing').addEventListener('click', () => {
+          triggerPhoneSwing(0.82, (Math.random() - 0.5) * 0.9, 'forehand');
+        });
+
+        $('phoneSensSlider').addEventListener('input', (e) => {
+          phoneSensor.sensitivity = Number(e.target.value);
+          const labels = ['', 'Heavy', 'Firm', 'Firm', 'Balanced', 'Balanced', 'Medium', 'Light', 'Light', 'Ultra', 'Feather'];
+          $('sensLabel').textContent = labels[phoneSensor.sensitivity] || 'Medium';
+        });
+
+        // In-Game Controls
+        $('btnBackLobby').addEventListener('click', () => {
+          state.inMatch = false;
+          showScreen('screen-lobby');
+        });
+        $('btnPlayAgain').addEventListener('click', startMatch);
+        $('btnEndToLobby').addEventListener('click', () => {
+          state.inMatch = false;
+          showScreen('screen-lobby');
+        });
+
+        // PC Mouse & Keyboard Fallback Controls
+        window.addEventListener('keydown', (e) => {
+          game.keys[e.code] = true;
+          if (!state.inMatch) return;
+
+          if (e.code === 'Space') {
+            e.preventDefault();
+            if (game.phase === 'serve_wait' && game.server === 'p1') {
+              handleServeToss('p1');
+            } else {
+              const shot = e.shiftKey ? 'lob' : (game.mouseAim < 0 ? 'backhand' : 'forehand');
+              handlePlayerSwing('p1', { power: 0.8, aim: game.mouseAim, shotType: shot });
+            }
+          }
+          if (e.code === 'Enter' && state.mode === 'pvp') {
+            e.preventDefault();
+            if (game.phase === 'serve_wait' && game.server === 'p2') {
+              handleServeToss('p2');
+            } else {
+              handlePlayerSwing('p2', { power: 0.8, aim: (Math.random() - 0.5) * 1.2, shotType: 'forehand' });
+            }
+          }
+        });
+
+        window.addEventListener('keyup', (e) => {
+          game.keys[e.code] = false;
+        });
+
+        game.canvas.addEventListener('mousemove', (e) => {
+          const rect = game.canvas.getBoundingClientRect();
+          const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+          game.mouseAim = Math.max(-1, Math.min(1, nx * 1.2));
+        });
+
+        game.canvas.addEventListener('mousedown', (e) => {
+          if (!state.inMatch) return;
+          if (game.phase === 'serve_wait' && game.server === 'p1') {
+            handleServeToss('p1');
+          } else {
+            const shot = e.shiftKey ? 'lob' : (game.mouseAim < 0 ? 'backhand' : 'forehand');
+            handlePlayerSwing('p1', { power: 0.82, aim: game.mouseAim, shotType: shot });
+          }
+        });
+
+        window.addEventListener('resize', resizeCanvas);
+      }
+
+      // Bootstrap on window load
+      window.onload = () => {
+        game.canvas = $('courtCanvas');
+        game.ctx = game.canvas.getContext('2d');
+        bindEvents();
+
+        // Check URL query for ?room=XXXX to auto-open Phone Controller
+        const params = new URLSearchParams(window.location.search);
+        const roomParam = params.get('room');
+        if (roomParam && roomParam.trim().length === 4) {
+          $('phoneRoomInput').value = roomParam.trim().toUpperCase();
+          state.role = 'phone';
+          showScreen('screen-phone');
+        } else {
+          showScreen('screen-landing');
+        }
+
+        requestAnimationFrame(gameLoop);
+      };
+    })();
+  </script>
+</body>
+</html>
