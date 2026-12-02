@@ -7,6 +7,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,600;0,700;1,700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -116,6 +117,20 @@
   <!-- Toast Notification Container (No alert()/confirm()) -->
   <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-xs w-full"></div>
 
+  <!-- Zoom QR Modal (For scanning from across the room) -->
+  <div id="qrZoomModal" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-card rounded-3xl p-6 max-w-sm w-full text-center flex flex-col items-center gap-4">
+      <div class="flex items-center justify-between w-full">
+        <span id="qrZoomTitle" class="font-sport text-lg font-bold text-[#D4FF00]">SCAN TO PAIR (P1)</span>
+        <button id="btnCloseQrZoom" class="btn-sport rounded-xl px-3 py-1.5 text-xs font-bold text-slate-200">✕ Close</button>
+      </div>
+      <div id="qrZoomBox" class="bg-white p-4 rounded-2xl shadow-2xl flex items-center justify-center"></div>
+      <div class="text-xs text-slate-300">
+        Room Code: <span id="qrZoomCode" class="font-sport text-base font-bold text-[#D4FF00] tracking-widest">----</span>
+      </div>
+    </div>
+  </div>
+
   <!-- ===================================================================== -->
   <!-- SCREEN 1: LANDING / ROLE SELECTION                                    -->
   <!-- ===================================================================== -->
@@ -205,24 +220,41 @@
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <!-- Left Column: Match Settings + Room Code -->
         <div class="lg:col-span-5 glass-card rounded-3xl p-5 flex flex-col gap-5">
-          <!-- Room Code Box -->
+          <!-- Room Code & Fast QR Connect Box -->
           <div class="bg-slate-950/85 border border-slate-700/80 rounded-2xl p-4 text-center">
-            <div class="flex items-center justify-between mb-1">
-              <span class="text-[11px] font-bold uppercase tracking-widest text-slate-400">PC Room Code</span>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-[11px] font-bold uppercase tracking-widest text-slate-400">Fast QR Phone Connect</span>
               <span id="hostPeerStatus" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
                 Connecting...
               </span>
             </div>
-            <div id="roomCodeDisplay" class="font-sport text-4xl font-bold tracking-[0.22em] text-[#D4FF00] select-all my-1">
-              ----
+
+            <!-- P1 / P2 QR Switcher (Visible in 2P Mode) -->
+            <div id="qrSlotSwitcher" class="hidden grid grid-cols-2 gap-1.5 mb-3">
+              <button id="qrTabP1" class="btn-sport active rounded-xl py-1.5 text-[11px] font-bold text-white">📱 P1 QR Code</button>
+              <button id="qrTabP2" class="btn-sport rounded-xl py-1.5 text-[11px] font-bold text-white">📱 P2 QR Code</button>
             </div>
-            <div class="mt-2.5 flex items-center justify-center gap-2">
-              <button id="btnCopyLink" class="btn-sport rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-200">
-                📋 Copy Phone Link
+
+            <!-- High-Contrast White-Padded QR Card -->
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-4 my-2">
+              <button id="btnZoomQrCard" title="Click to Zoom QR Code" class="bg-white p-2.5 rounded-2xl shadow-lg hover:scale-[1.03] transition-transform cursor-pointer flex items-center justify-center">
+                <div id="lobbyQrCode" class="w-[180px] h-[180px] flex items-center justify-center"></div>
               </button>
-              <button id="btnNewRoom" class="btn-sport rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-200">
-                ↻ New Code
-              </button>
+              <div class="flex flex-col items-center sm:items-start gap-2">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Room Code</span>
+                <div id="roomCodeDisplay" class="font-sport text-3xl font-bold tracking-[0.2em] text-[#D4FF00] select-all">
+                  ----
+                </div>
+                <button id="btnZoomQr" class="btn-sport rounded-xl px-3 py-1.5 text-xs font-semibold text-[#D4FF00] w-full">
+                  🔍 Zoom QR
+                </button>
+                <button id="btnCopyLink" class="btn-sport rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-200 w-full">
+                  📋 Copy Link
+                </button>
+                <button id="btnNewRoom" class="btn-sport rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-200 w-full">
+                  ↻ New Code
+                </button>
+              </div>
             </div>
           </div>
 
@@ -317,6 +349,13 @@
                 </div>
                 <span id="p1SpeedVal" class="text-xs font-mono text-[#D4FF00] w-14 text-right">0.0 m/s</span>
               </div>
+
+              <!-- P1 Real-Time Axis Inversion Toggles -->
+              <div class="grid grid-cols-3 gap-1.5 pt-1 border-t border-slate-800/80">
+                <button id="p1InvZBtn" class="btn-sport rounded-xl py-1.5 px-2 text-[10px] font-bold text-slate-300">⇄ Invert Fwd/Back (Z)</button>
+                <button id="p1InvXBtn" class="btn-sport rounded-xl py-1.5 px-2 text-[10px] font-bold text-slate-300">⇄ Invert Left/Right (X)</button>
+                <button id="p1InvYBtn" class="btn-sport rounded-xl py-1.5 px-2 text-[10px] font-bold text-slate-300">⇅ Invert Up/Down (Y)</button>
+              </div>
             </div>
 
             <!-- P2 Live 3D Preview Card (Visible in 2P Mode) -->
@@ -354,6 +393,13 @@
                   <div id="p2SpeedBar" class="h-full bg-gradient-to-r from-sky-400 via-[#D4FF00] to-rose-500 transition-all duration-75" style="width: 0%"></div>
                 </div>
                 <span id="p2SpeedVal" class="text-xs font-mono text-sky-400 w-14 text-right">0.0 m/s</span>
+              </div>
+
+              <!-- P2 Real-Time Axis Inversion Toggles -->
+              <div class="grid grid-cols-3 gap-1.5 pt-1 border-t border-slate-800/80">
+                <button id="p2InvZBtn" class="btn-sport rounded-xl py-1.5 px-2 text-[10px] font-bold text-slate-300">⇄ Invert Fwd/Back (Z)</button>
+                <button id="p2InvXBtn" class="btn-sport rounded-xl py-1.5 px-2 text-[10px] font-bold text-slate-300">⇄ Invert Left/Right (X)</button>
+                <button id="p2InvYBtn" class="btn-sport rounded-xl py-1.5 px-2 text-[10px] font-bold text-slate-300">⇅ Invert Up/Down (Y)</button>
               </div>
             </div>
           </div>
@@ -400,7 +446,7 @@
       </div>
 
       <button id="btnPhoneConnect" class="btn-neon rounded-2xl py-4 font-sport text-base uppercase tracking-wider">
-        Connect &amp; Start 6-DOF IMU
+        ⚡ TAP TO CONNECT &amp; START SENSORS
       </button>
 
       <p class="text-[11px] text-slate-400 text-center">
@@ -475,6 +521,16 @@
           <input id="phoneRotSlider" type="range" min="1.0" max="1.8" step="0.05" value="1.2" class="w-full" />
         </div>
 
+        <!-- Phone Real-Time Axis Inversion Toggles (Synced with PC & localStorage) -->
+        <div class="pt-1 border-t border-slate-800/80">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Axis Inversion</div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button id="phoneInvZBtn" class="btn-sport rounded-xl py-2 px-1 text-[10px] font-bold text-slate-200">Fwd/Back (Z)</button>
+            <button id="phoneInvXBtn" class="btn-sport rounded-xl py-2 px-1 text-[10px] font-bold text-slate-200">Left/Right (X)</button>
+            <button id="phoneInvYBtn" class="btn-sport rounded-xl py-2 px-1 text-[10px] font-bold text-slate-200">Up/Down (Y)</button>
+          </div>
+        </div>
+
         <button id="btnPhoneSwapHand" class="btn-sport rounded-xl py-2 text-xs font-bold text-slate-200">
           ✋ Swap Left / Right Hand
         </button>
@@ -495,29 +551,30 @@
             <span class="font-sport text-xs sm:text-sm font-bold text-[#D4FF00]">P1</span>
             <span id="gamesP1" class="text-xs font-bold bg-slate-800 px-2 py-0.5 rounded text-slate-300">0</span>
             <span id="ptsP1" class="font-sport text-lg sm:text-xl font-bold text-white w-8 text-center">0</span>
+      <div class="flex items-center gap-2 relative">
+        <!-- Quick Axis-Invert Popover Button -->
+        <button id="btnHudAxes" class="btn-sport rounded-xl px-3 py-1.5 text-xs font-bold text-slate-200">
+          ⚙️ Axes
+        </button>
+        <div id="hudAxesPopover" class="hidden absolute right-0 top-11 z-40 w-64 glass-card rounded-2xl p-3.5 flex flex-col gap-2.5 shadow-2xl">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-[#D4FF00]">Mid-Match Axis Invert</span>
+            <button id="btnCloseHudAxes" class="text-xs text-slate-400 hover:text-white">✕</button>
           </div>
-          <div class="h-5 w-px bg-slate-700"></div>
-          <div class="flex items-center gap-2">
-            <span id="ptsP2" class="font-sport text-lg sm:text-xl font-bold text-white w-8 text-center">0</span>
-            <span id="gamesP2" class="text-xs font-bold bg-slate-800 px-2 py-0.5 rounded text-slate-300">0</span>
-            <span id="labelP2" class="font-sport text-xs sm:text-sm font-bold text-sky-400">BOT</span>
-            <span id="serveDotP2" class="w-2 h-2 rounded-full bg-transparent"></span>
+          <div class="flex flex-col gap-1.5">
+            <span class="text-[10px] font-bold text-slate-400">Player 1</span>
+            <button id="hudP1InvZ" class="btn-sport rounded-lg py-1.5 px-2.5 text-[11px] font-bold text-left text-slate-200">⇄ Invert Forward / Back (Z)</button>
+            <button id="hudP1InvX" class="btn-sport rounded-lg py-1.5 px-2.5 text-[11px] font-bold text-left text-slate-200">⇄ Invert Left / Right (X)</button>
+            <button id="hudP1InvY" class="btn-sport rounded-lg py-1.5 px-2.5 text-[11px] font-bold text-left text-slate-200">⇅ Invert Up / Down (Y)</button>
+          </div>
+          <div id="hudP2AxesWrap" class="hidden flex flex-col gap-1.5 pt-2 border-t border-slate-700/70">
+            <span class="text-[10px] font-bold text-sky-400">Player 2</span>
+            <button id="hudP2InvZ" class="btn-sport rounded-lg py-1.5 px-2.5 text-[11px] font-bold text-left text-slate-200">⇄ Invert Forward / Back (Z)</button>
+            <button id="hudP2InvX" class="btn-sport rounded-lg py-1.5 px-2.5 text-[11px] font-bold text-left text-slate-200">⇄ Invert Left / Right (X)</button>
+            <button id="hudP2InvY" class="btn-sport rounded-lg py-1.5 px-2.5 text-[11px] font-bold text-left text-slate-200">⇅ Invert Up / Down (Y)</button>
           </div>
         </div>
 
-        <div class="hidden md:flex items-center gap-2.5 text-xs">
-          <div class="bg-slate-900/80 border border-slate-800 rounded-lg px-2.5 py-1.5">
-            <span class="text-slate-400">RADAR:</span>
-            <span id="hudSpeed" class="font-sport font-bold text-[#D4FF00] ml-1">-- km/h</span>
-          </div>
-          <div class="bg-slate-900/80 border border-slate-800 rounded-lg px-2.5 py-1.5">
-            <span class="text-slate-400">RALLY:</span>
-            <span id="hudRally" class="font-sport font-bold text-white ml-1">0</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="flex items-center gap-2">
         <button id="btnToggleCam" class="btn-sport rounded-xl px-3 py-1.5 text-xs font-bold text-slate-200">
           🎥 Cam: Behind P1
         </button>
@@ -586,6 +643,11 @@
         difficulty: 'pro',  // 'easy' | 'pro' | 'champion'
         p1Hand: 'right',
         p2Hand: 'right',
+        qrSlot: 'p1',       // 'p1' | 'p2' for lobby QR display
+        axisInvert: {
+          p1: { x: false, y: false, z: false },
+          p2: { x: false, y: false, z: false }
+        },
         muted: false,
         inMatch: false,
         camMode: 'behind',  // 'behind' | 'broadcast'
@@ -655,6 +717,101 @@
         let code = '';
         for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
         return code;
+      }
+
+      // Load & Save Axis Inversion Preferences in localStorage
+      function loadAxisInvertPrefs() {
+        try {
+          const raw = localStorage.getItem('mt6dof_axisInvert');
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            ['p1', 'p2'].forEach((slot) => {
+              if (parsed[slot]) {
+                state.axisInvert[slot].x = !!parsed[slot].x;
+                state.axisInvert[slot].y = !!parsed[slot].y;
+                state.axisInvert[slot].z = !!parsed[slot].z;
+              }
+            });
+          }
+        } catch (_) {}
+      }
+
+      function saveAxisInvertPrefs() {
+        try {
+          localStorage.setItem('mt6dof_axisInvert', JSON.stringify(state.axisInvert));
+        } catch (_) {}
+      }
+
+      function syncAxisInvertUI() {
+        ['p1', 'p2'].forEach((slot) => {
+          const inv = state.axisInvert[slot];
+          const pfx = slot;
+          if ($(`${pfx}InvZBtn`)) $(`${pfx}InvZBtn`).classList.toggle('active', inv.z);
+          if ($(`${pfx}InvXBtn`)) $(`${pfx}InvXBtn`).classList.toggle('active', inv.x);
+          if ($(`${pfx}InvYBtn`)) $(`${pfx}InvYBtn`).classList.toggle('active', inv.y);
+          const hudPfx = slot === 'p1' ? 'hudP1' : 'hudP2';
+          if ($(`${hudPfx}InvZ`)) $(`${hudPfx}InvZ`).classList.toggle('active', inv.z);
+          if ($(`${hudPfx}InvX`)) $(`${hudPfx}InvX`).classList.toggle('active', inv.x);
+          if ($(`${hudPfx}InvY`)) $(`${hudPfx}InvY`).classList.toggle('active', inv.y);
+        });
+        const phoneInv = state.axisInvert[state.phoneSlot];
+        if ($('phoneInvZBtn')) $('phoneInvZBtn').classList.toggle('active', phoneInv.z);
+        if ($('phoneInvXBtn')) $('phoneInvXBtn').classList.toggle('active', phoneInv.x);
+        if ($('phoneInvYBtn')) $('phoneInvYBtn').classList.toggle('active', phoneInv.y);
+      }
+
+      function toggleAxisInvert(slot, axis, broadcast = true) {
+        state.axisInvert[slot][axis] = !state.axisInvert[slot][axis];
+        saveAxisInvertPrefs();
+        syncAxisInvertUI();
+        if (broadcast) {
+          // Host -> Phone sync
+          const conn = state.phoneConns[slot];
+          if (conn && conn.open) {
+            conn.send({ type: 'invert', slot, invert: state.axisInvert[slot] });
+          }
+          // Phone -> Host sync
+          if (state.hostConn && state.hostConn.open && slot === state.phoneSlot) {
+            state.hostConn.send({ type: 'invert', slot, invert: state.axisInvert[slot] });
+          }
+        }
+      }
+
+      function getPairingUrl(slot = state.qrSlot) {
+        const pNum = slot === 'p2' ? '2' : '1';
+        return `${window.location.origin}${window.location.pathname}?room=${state.roomCode}&p=${pNum}`;
+      }
+
+      function renderLobbyQR() {
+        const box = $('lobbyQrCode');
+        if (!box || typeof window.QRCode === 'undefined' || !state.roomCode) return;
+        box.innerHTML = '';
+        new window.QRCode(box, {
+          text: getPairingUrl(state.qrSlot),
+          width: 180,
+          height: 180,
+          colorDark: '#070C17',
+          colorLight: '#FFFFFF',
+          correctLevel: window.QRCode.CorrectLevel.M
+        });
+      }
+
+      function openZoomQR() {
+        const modal = $('qrZoomModal');
+        const box = $('qrZoomBox');
+        if (!modal || !box || typeof window.QRCode === 'undefined') return;
+        box.innerHTML = '';
+        $('qrZoomTitle').textContent = `SCAN TO PAIR (${state.qrSlot.toUpperCase()})`;
+        $('qrZoomCode').textContent = state.roomCode;
+        new window.QRCode(box, {
+          text: getPairingUrl(state.qrSlot),
+          width: 280,
+          height: 280,
+          colorDark: '#070C17',
+          colorLight: '#FFFFFF',
+          correctLevel: window.QRCode.CorrectLevel.M
+        });
+        modal.classList.remove('hidden');
       }
 
       // ===================================================================
@@ -956,19 +1113,49 @@
       const _ikBoneVec = new THREE.Vector3();
       const _ikArcOffset = new THREE.Vector3();
       const _ikEuler = new THREE.Euler(0, 0, 0, 'YXZ');
+      const _adjQuat = new THREE.Quaternion();
+      const _adjPos = new THREE.Vector3();
+      const _adjEuler = new THREE.Euler(0, 0, 0, 'YXZ');
+
+      /**
+       * Applies real-time per-player axis inversions (X, Y, Z) to both 3D orientation and 3D linear hand position.
+       */
+      function applyAxisInversion(quat, worldHandPos, inv) {
+        _adjEuler.setFromQuaternion(quat, 'YXZ');
+        if (inv.z) _adjEuler.x = -_adjEuler.x; // Flip forward/back pitch swing direction
+        if (inv.x) {
+          _adjEuler.y = -_adjEuler.y;          // Flip left/right yaw swing direction
+          _adjEuler.z = -_adjEuler.z;          // Flip left/right roll tilt
+        }
+        _adjQuat.setFromEuler(_adjEuler);
+
+        _adjPos.set(
+          inv.x ? -worldHandPos.x : worldHandPos.x,
+          inv.y ? -worldHandPos.y : worldHandPos.y,
+          inv.z ? -worldHandPos.z : worldHandPos.z
+        );
+      }
 
       /**
        * Solves Analytical 2-Bone Inverse Kinematics (Law of Cosines) for Shoulder -> Elbow -> Wrist
        * and orients the 3D wrist & racket 1:1 with the extrapolated 6-DOF phone quaternion.
        */
-      function solve2BoneIK(rig, quat, worldHandPos, stridePhase = 0) {
+      function solve2BoneIK(rig, quat, worldHandPos, stridePhase = 0, inv = null) {
         const s = rig.hand === 'right' ? 1 : -1; // right = +1 (shoulder at -X in +Z-forward local space)
 
+        let useQuat = quat;
+        let usePos = worldHandPos;
+        if (inv) {
+          applyAxisInversion(quat, worldHandPos, inv);
+          useQuat = _adjQuat;
+          usePos = _adjPos;
+        }
+
         // 1. Gently twist torso toward the swing side for realistic biomechanics
-        _ikEuler.setFromQuaternion(quat, 'YXZ');
-        const torsoYaw = THREE.MathUtils.clamp(_ikEuler.y * 0.32 - worldHandPos.x * 0.55, -0.65, 0.65);
+        _ikEuler.setFromQuaternion(useQuat, 'YXZ');
+        const torsoYaw = THREE.MathUtils.clamp(_ikEuler.y * 0.32 - usePos.x * 0.55, -0.65, 0.65);
         rig.torso.rotation.y = torsoYaw;
-        rig.torso.rotation.x = THREE.MathUtils.clamp(-_ikEuler.x * 0.08 + worldHandPos.z * 0.2, -0.15, 0.22);
+        rig.torso.rotation.x = THREE.MathUtils.clamp(-_ikEuler.x * 0.08 + usePos.z * 0.2, -0.15, 0.22);
 
         // Off-arm counter-balance
         rig.offShoulder.rotation.x = 0.35 - torsoYaw * 0.3 * s;
@@ -983,45 +1170,15 @@
         _ikWristTarget.set(-s * 0.24, 1.18, 0.36);
 
         // Add biomechanical forearm arc from the phone's 3D orientation
-        _ikArcOffset.set(0, 0.14, 0.14).applyQuaternion(quat);
+        _ikArcOffset.set(0, 0.14, 0.14).applyQuaternion(useQuat);
         _ikWristTarget.addScaledVector(_ikArcOffset, 0.55);
 
         // Add 3D world-space linear hand offset (dx, dy, dz) from the 6-DOF position estimator
-        // Court +X is right -> in +Z-forward rig space, right is -X; Court -Z is forward -> +Z in rig space
-        _ikWristTarget.x += -worldHandPos.x;
-        _ikWristTarget.y += worldHandPos.y;
-        _ikWristTarget.z += -worldHandPos.z;
-
-        // 4. Clamp wrist target to anatomical 2-bone arm reach
-        _ikDir.subVectors(_ikWristTarget, _ikShoulder);
-        const maxReach = rig.L1 + rig.L2 - 0.012;
-        const minReach = 0.14;
-        let d = _ikDir.length();
-        if (d < 0.0001) {
-          _ikDir.set(0, -1, 0);
-          d = minReach;
-        } else {
-          _ikDir.divideScalar(d);
-        }
-        d = THREE.MathUtils.clamp(d, minReach, maxReach);
-        _ikWristTarget.copy(_ikShoulder).addScaledVector(_ikDir, d);
-
-        // 5. Analytical Law of Cosines for elbow bend angle
-        const cosA = THREE.MathUtils.clamp(
-          (rig.L1 * rig.L1 + d * d - rig.L2 * rig.L2) / (2 * rig.L1 * d),
-          -1,
-          1
-        );
-        const sinA = Math.sqrt(Math.max(0, 1 - cosA * cosA));
-
-        // Anatomically natural pole vector (elbow points down, outward to racket side, and slightly back)
-        _ikPole.set(-s * 0.65, -0.85, -0.25).normalize();
-        // Orthogonalize pole against shoulder->wrist direction
-        _ikBendDir.copy(_ikPole).addScaledVector(_ikDir, -_ikPole.dot(_ikDir));
-        if (_ikBendDir.lengthSq() < 0.0001) {
-          _ikBendDir.set(-s, 0, 0);
-        } else {
-          _ikBendDir.normalize();
+        // Fixed default Z sign: pulling phone back toward body moves racket back away from net,
+        // and swinging forward toward screen drives racket forward toward net (+Z in rig space).
+        _ikWristTarget.x += -usePos.x;
+        _ikWristTarget.y += usePos.y;
+        _ikWristTarget.z += usePos.z;
         }
 
         // Exact 3D Elbow Joint Position
@@ -1041,7 +1198,7 @@
 
         // 8. Position Wrist & orient 3D Hand + Racket 1:1 with extrapolated Phone Quaternion
         rig.wristGroup.position.copy(_ikWristTarget);
-        rig.wristGroup.quaternion.copy(quat);
+        rig.wristGroup.quaternion.copy(useQuat);
 
         // 9. Leg stride animation
         rig.leftLeg.rotation.x = Math.sin(stridePhase) * 0.38;
@@ -1463,6 +1620,7 @@
         $('roomCodeDisplay').textContent = state.roomCode;
         $('hudRoomCode').textContent = state.roomCode;
         $('hostPeerStatus').textContent = 'Connecting...';
+        renderLobbyQR();
 
         const peer = new window.Peer(`mt6dof-${state.roomCode}`, { debug: 1 });
         state.hostPeer = peer;
@@ -1505,9 +1663,25 @@
           state.phoneConns[slot] = conn;
           inp.connected = true;
           if (msg.hand === 'left' || msg.hand === 'right') setHandedness(slot, msg.hand);
+          if (msg.invert) {
+            state.axisInvert[slot].x = !!msg.invert.x;
+            state.axisInvert[slot].y = !!msg.invert.y;
+            state.axisInvert[slot].z = !!msg.invert.z;
+            saveAxisInvertPrefs();
+            syncAxisInvertUI();
+          }
           updatePhoneSlotUI(slot, true);
           showToast(`${slot.toUpperCase()} 6-DOF Phone Connected!`, 'success');
-          conn.send({ type: 'welcome', slot });
+          conn.send({ type: 'welcome', slot, invert: state.axisInvert[slot] });
+          return;
+        }
+
+        if (msg.type === 'invert' && msg.invert) {
+          state.axisInvert[slot].x = !!msg.invert.x;
+          state.axisInvert[slot].y = !!msg.invert.y;
+          state.axisInvert[slot].z = !!msg.invert.z;
+          saveAxisInvertPrefs();
+          syncAxisInvertUI();
           return;
         }
 
@@ -1630,10 +1804,18 @@
 
             ensurePhone3D();
             startCalibration();
-            conn.send({ type: 'hello', slot: state.phoneSlot, hand: state.phoneHand });
+            syncAxisInvertUI();
+            conn.send({ type: 'hello', slot: state.phoneSlot, hand: state.phoneHand, invert: state.axisInvert[state.phoneSlot] });
           });
 
           conn.on('data', (msg) => {
+            if (msg && msg.type === 'invert' && msg.invert) {
+              state.axisInvert[state.phoneSlot].x = !!msg.invert.x;
+              state.axisInvert[state.phoneSlot].y = !!msg.invert.y;
+              state.axisInvert[state.phoneSlot].z = !!msg.invert.z;
+              saveAxisInvertPrefs();
+              syncAxisInvertUI();
+            }
             if (msg && msg.type === 'haptic' && navigator.vibrate) {
               const ms = Math.round(THREE.MathUtils.clamp(25 + (msg.force || 0.5) * 85, 25, 115));
               navigator.vibrate(ms);
@@ -2143,20 +2325,20 @@
         // Drive P1 2-Bone IK Rig (6-DOF Phone OR Mouse 3D fallback)
         if (phoneInput.p1.connected) {
           updateExtrapolatedInput(phoneInput.p1, dt);
-          solve2BoneIK(game.p1.rig, phoneInput.p1.quat, phoneInput.p1.pos, game.p1.stride);
+          solve2BoneIK(game.p1.rig, phoneInput.p1.quat, phoneInput.p1.pos, game.p1.stride, state.axisInvert.p1);
         } else {
           const mYaw = -game.mouseX * 1.1;
           const mPitch = game.mouseY * 0.85;
           const mRoll = -game.mouseX * 0.45;
           game.p1.quat.setFromEuler(new THREE.Euler(mPitch, mYaw, mRoll, 'YXZ'));
           game.p1.handPos.set(game.mouseX * 0.35, game.mouseY * 0.32, 0);
-          solve2BoneIK(game.p1.rig, game.p1.quat, game.p1.handPos, game.p1.stride);
+          solve2BoneIK(game.p1.rig, game.p1.quat, game.p1.handPos, game.p1.stride, state.axisInvert.p1);
         }
 
         // Drive P2 2-Bone IK Rig (Phone P2 OR 3D Bot)
         if (state.mode === 'pvp' && phoneInput.p2.connected) {
           updateExtrapolatedInput(phoneInput.p2, dt);
-          solve2BoneIK(game.p2.rig, phoneInput.p2.quat, phoneInput.p2.pos, game.p2.stride);
+          solve2BoneIK(game.p2.rig, phoneInput.p2.quat, phoneInput.p2.pos, game.p2.stride, state.axisInvert.p2);
         } else {
           updateBotArm(dt);
         }
@@ -2347,7 +2529,7 @@
             const inp = phoneInput[slot];
             if (inp.connected) {
               updateExtrapolatedInput(inp, dt);
-              solve2BoneIK(prev.rig, inp.quat, inp.pos, 0);
+              solve2BoneIK(prev.rig, inp.quat, inp.pos, 0, state.axisInvert[slot]);
             } else {
               const t = ts * 0.0016;
               _idleEuler.set(Math.sin(t) * 0.22, Math.cos(t * 0.7) * 0.35, Math.sin(t * 0.5) * 0.15, 'YXZ');
@@ -2422,11 +2604,15 @@
 
         $('modeBotBtn').addEventListener('click', () => {
           state.mode = 'bot';
+          state.qrSlot = 'p1';
           $('modeBotBtn').classList.add('active');
           $('modePvpBtn').classList.remove('active');
           $('botDifficultyWrap').classList.remove('hidden');
           $('p2HandWrap').classList.add('hidden');
           $('p2PreviewCard').classList.add('hidden');
+          $('qrSlotSwitcher').classList.add('hidden');
+          $('hudP2AxesWrap').classList.add('hidden');
+          renderLobbyQR();
         });
 
         $('modePvpBtn').addEventListener('click', () => {
@@ -2436,67 +2622,63 @@
           $('botDifficultyWrap').classList.add('hidden');
           $('p2HandWrap').classList.remove('hidden');
           $('p2PreviewCard').classList.remove('hidden');
+          $('qrSlotSwitcher').classList.remove('hidden');
+          $('hudP2AxesWrap').classList.remove('hidden');
+          renderLobbyQR();
           setTimeout(() => lobbyPreviews.p2 && lobbyPreviews.p2.resize(), 30);
         });
 
-        document.querySelectorAll('.diff-btn').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            state.difficulty = btn.dataset.diff;
-            document.querySelectorAll('.diff-btn').forEach((b) => b.classList.toggle('active', b === btn));
-          });
+        // QR Slot Switcher & Zoom Modal
+        $('qrTabP1').addEventListener('click', () => {
+          state.qrSlot = 'p1';
+          $('qrTabP1').classList.add('active');
+          $('qrTabP2').classList.remove('active');
+          renderLobbyQR();
+        });
+        $('qrTabP2').addEventListener('click', () => {
+          state.qrSlot = 'p2';
+          $('qrTabP2').classList.add('active');
+          $('qrTabP1').classList.remove('active');
+          renderLobbyQR();
+        });
+        $('btnZoomQr').addEventListener('click', openZoomQR);
+        $('btnZoomQrCard').addEventListener('click', openZoomQR);
+        $('btnCloseQrZoom').addEventListener('click', () => $('qrZoomModal').classList.add('hidden'));
+        $('qrZoomModal').addEventListener('click', (e) => {
+          if (e.target === $('qrZoomModal')) $('qrZoomModal').classList.add('hidden');
         });
 
-        $('p1RightBtn').addEventListener('click', () => setHandedness('p1', 'right'));
-        $('p1LeftBtn').addEventListener('click', () => setHandedness('p1', 'left'));
-        $('p2RightBtn').addEventListener('click', () => setHandedness('p2', 'right'));
-        $('p2LeftBtn').addEventListener('click', () => setHandedness('p2', 'left'));
+        // Lobby & HUD Axis Invert Toggles
+        $('p1InvZBtn').addEventListener('click', () => toggleAxisInvert('p1', 'z'));
+        $('p1InvXBtn').addEventListener('click', () => toggleAxisInvert('p1', 'x'));
+        $('p1InvYBtn').addEventListener('click', () => toggleAxisInvert('p1', 'y'));
+        $('p2InvZBtn').addEventListener('click', () => toggleAxisInvert('p2', 'z'));
+        $('p2InvXBtn').addEventListener('click', () => toggleAxisInvert('p2', 'x'));
+        $('p2InvYBtn').addEventListener('click', () => toggleAxisInvert('p2', 'y'));
 
-        $('btnNewRoom').addEventListener('click', () => initHostPeer(generateRoomCode()));
+        $('hudP1InvZ').addEventListener('click', () => toggleAxisInvert('p1', 'z'));
+        $('hudP1InvX').addEventListener('click', () => toggleAxisInvert('p1', 'x'));
+        $('hudP1InvY').addEventListener('click', () => toggleAxisInvert('p1', 'y'));
+        $('hudP2InvZ').addEventListener('click', () => toggleAxisInvert('p2', 'z'));
+        $('hudP2InvX').addEventListener('click', () => toggleAxisInvert('p2', 'x'));
+        $('hudP2InvY').addEventListener('click', () => toggleAxisInvert('p2', 'y'));
 
+        $('btnHudAxes').addEventListener('click', () => $('hudAxesPopover').classList.toggle('hidden'));
+        $('btnCloseHudAxes').addEventListener('click', () => $('hudAxesPopover').classList.add('hidden'));
+
+        // Phone Axis Invert Toggles
+        $('phoneInvZBtn').addEventListener('click', () => toggleAxisInvert(state.phoneSlot, 'z'));
+        $('phoneInvXBtn').addEventListener('click', () => toggleAxisInvert(state.phoneSlot, 'x'));
+        $('phoneInvYBtn').addEventListener('click', () => toggleAxisInvert(state.phoneSlot, 'y'));
         $('btnCopyLink').addEventListener('click', () => {
-          const url = `${window.location.origin}${window.location.pathname}?room=${state.roomCode}`;
+          const url = getPairingUrl(state.qrSlot);
           const ta = document.createElement('textarea');
           ta.value = url;
           document.body.appendChild(ta);
           ta.select();
           document.execCommand('copy');
           ta.remove();
-          showToast('Phone pairing link copied!', 'success');
-        });
-
-        $('btnStartMatch').addEventListener('click', startMatch);
-
-        // Phone Controller UI
-        $('btnPhoneBack').addEventListener('click', () => showScreen('screen-landing'));
-        $('phoneSlotP1').addEventListener('click', () => {
-          state.phoneSlot = 'p1';
-          $('phoneSlotP1').classList.add('active');
-          $('phoneSlotP2').classList.remove('active');
-        });
-        $('phoneSlotP2').addEventListener('click', () => {
-          state.phoneSlot = 'p2';
-          $('phoneSlotP2').classList.add('active');
-          $('phoneSlotP1').classList.remove('active');
-        });
-        $('phoneHandRight').addEventListener('click', () => {
-          state.phoneHand = 'right';
-          $('phoneHandRight').classList.add('active');
-          $('phoneHandLeft').classList.remove('active');
-        });
-        $('phoneHandLeft').addEventListener('click', () => {
-          state.phoneHand = 'left';
-          $('phoneHandLeft').classList.add('active');
-          $('phoneHandRight').classList.remove('active');
-        });
-
-        $('btnPhoneConnect').addEventListener('click', connectPhoneToHost);
-        $('btnPhoneCalibrate').addEventListener('click', startCalibration);
-
-        $('btnPhoneServe').addEventListener('click', () => {
-          if (navigator.vibrate) navigator.vibrate(25);
-          if (state.hostConn && state.hostConn.open) {
-            state.hostConn.send({ type: 'serve', slot: state.phoneSlot });
-          }
+          showToast(`${state.qrSlot.toUpperCase()} Phone pairing link copied!`, 'success');
         });
 
         $('btnGripHandle').addEventListener('click', () => {
@@ -2576,9 +2758,17 @@
       }
 
       window.onload = function () {
+        loadAxisInvertPrefs();
         bindEvents();
+        syncAxisInvertUI();
         const params = new URLSearchParams(window.location.search);
         const roomParam = params.get('room');
+        const pParam = params.get('p');
+        if (pParam === '2') {
+          state.phoneSlot = 'p2';
+          $('phoneSlotP2').classList.add('active');
+          $('phoneSlotP1').classList.remove('active');
+        }
         if (roomParam && roomParam.trim().length === 4) {
           $('phoneRoomInput').value = roomParam.trim().toUpperCase();
           state.role = 'phone';
