@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Motion Court Tennis — Phone Gyro Controller & PC Court</title>
+  <title>Motion Court 3D Tennis — WebGL Gyroscope Tennis</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -13,8 +13,7 @@
     :root {
       --neon-yellow: #D4FF00;
       --court-blue: #1D4ED8;
-      --court-green: #059669;
-      --stadium-bg: #0B1120;
+      --stadium-bg: #070C17;
     }
 
     * {
@@ -38,23 +37,23 @@
 
     .stadium-bg {
       background:
-        radial-gradient(circle at 20% 10%, rgba(29, 78, 216, 0.28), transparent 45%),
-        radial-gradient(circle at 80% 90%, rgba(5, 150, 105, 0.22), transparent 45%),
-        linear-gradient(180deg, #0B1120 0%, #0F172A 100%);
+        radial-gradient(circle at 18% 12%, rgba(29, 78, 216, 0.25), transparent 45%),
+        radial-gradient(circle at 82% 88%, rgba(16, 185, 129, 0.2), transparent 45%),
+        linear-gradient(180deg, #070C17 0%, #0F172A 100%);
     }
 
     .glass-card {
-      background: rgba(15, 23, 42, 0.78);
+      background: rgba(15, 23, 42, 0.8);
       backdrop-filter: blur(14px);
       border: 1px solid rgba(148, 163, 184, 0.18);
-      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.5);
     }
 
     .btn-neon {
       background: linear-gradient(135deg, #D4FF00 0%, #A3E635 100%);
-      color: #0B1120;
+      color: #070C17;
       font-weight: 800;
-      box-shadow: 0 6px 20px rgba(212, 255, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+      box-shadow: 0 6px 22px rgba(212, 255, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.55);
       transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
     }
 
@@ -80,15 +79,15 @@
     }
 
     .btn-sport.active {
-      background: linear-gradient(135deg, rgba(29, 78, 216, 0.9) 0%, rgba(30, 64, 175, 0.9) 100%);
+      background: linear-gradient(135deg, rgba(29, 78, 216, 0.92) 0%, rgba(30, 64, 175, 0.92) 100%);
       border-color: #D4FF00;
-      box-shadow: 0 0 18px rgba(212, 255, 0, 0.25);
+      box-shadow: 0 0 18px rgba(212, 255, 0, 0.28);
     }
 
     @keyframes pulseRing {
       0% { transform: scale(0.9); opacity: 0.9; }
-      70% { transform: scale(1.45); opacity: 0; }
-      100% { transform: scale(1.45); opacity: 0; }
+      70% { transform: scale(1.5); opacity: 0; }
+      100% { transform: scale(1.5); opacity: 0; }
     }
 
     .ping-dot::after {
@@ -100,15 +99,12 @@
       animation: pulseRing 1.5s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
     }
 
-    canvas#courtCanvas {
+    canvas {
       display: block;
       width: 100%;
       height: 100%;
-      cursor: crosshair;
-      touch-action: none;
     }
 
-    /* Custom range slider */
     input[type="range"] {
       accent-color: #D4FF00;
     }
@@ -120,87 +116,85 @@
   <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-xs w-full"></div>
 
   <!-- ===================================================================== -->
-  <!-- SCREEN 1: LANDING / DEVICE ROLE SELECTION                             -->
+  <!-- SCREEN 1: LANDING / ROLE SELECTION                                    -->
   <!-- ===================================================================== -->
   <section id="screen-landing" class="flex-1 flex flex-col items-center justify-center p-4 sm:p-8">
     <div class="max-w-4xl w-full text-center mb-8">
       <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-slate-800/80 border border-slate-700 text-xs font-semibold tracking-wider uppercase text-[#D4FF00] mb-4">
         <span class="w-2 h-2 rounded-full bg-[#D4FF00]"></span>
-        WebRTC Gyroscope &amp; Accelerometer Tennis
+        Full 3D WebGL • Quaternion Gyroscope • Real Ball-Racket Physics
       </div>
       <h1 class="font-sport text-4xl sm:text-6xl font-bold tracking-tight text-white mb-3">
-        MOTION COURT <span class="text-[#D4FF00]">TENNIS</span>
+        MOTION COURT <span class="text-[#D4FF00]">3D TENNIS</span>
       </h1>
       <p class="text-slate-300 text-sm sm:text-base max-w-xl mx-auto">
-        Turn your smartphone into a wireless motion-sensing tennis racket and rally live on your PC screen. Choose your device role below.
+        Pair your smartphone as a true 3D motion-tracked tennis racket. See your articulated 3D arm mirror your phone live in the lobby, then physically strike the 3D ball on court.
       </p>
     </div>
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl w-full">
-      <!-- PC Court Card -->
+      <!-- PC 3D Host Card -->
       <button id="btnRolePC" class="glass-card rounded-3xl p-6 sm:p-8 text-left flex flex-col justify-between group hover:border-[#D4FF00]/70 transition-all duration-200 cursor-pointer">
         <div>
           <div class="w-14 h-14 rounded-2xl bg-blue-600/20 border border-blue-500/40 flex items-center justify-center mb-5 group-hover:scale-105 transition-transform">
-            <!-- Monitor SVG -->
             <svg class="w-8 h-8 text-[#D4FF00]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <rect x="2" y="3" width="20" height="14" rx="2"></rect>
               <path d="M8 21h8M12 17v4"></path>
             </svg>
           </div>
           <div class="flex items-center justify-between mb-2">
-            <h2 class="font-sport text-2xl font-bold text-white">PC Court (Host Screen)</h2>
-            <span id="badgeDesktopRec" class="hidden md:inline-block text-[11px] font-bold uppercase px-2.5 py-1 rounded-full bg-[#D4FF00]/15 text-[#D4FF00] border border-[#D4FF00]/30">Recommended</span>
+            <h2 class="font-sport text-2xl font-bold text-white">PC Court (3D Host)</h2>
+            <span class="hidden md:inline-block text-[11px] font-bold uppercase px-2.5 py-1 rounded-full bg-[#D4FF00]/15 text-[#D4FF00] border border-[#D4FF00]/30">Recommended</span>
           </div>
           <p class="text-slate-400 text-sm leading-relaxed mb-6">
-            Open on your desktop or laptop. Displays the 2.5D stadium court, hosts the Room Code, and supports Bot or 2-Player matches (with Mouse/Keyboard fallback).
+            Open on your desktop/laptop. Renders the Three.js 3D stadium, live 3D lobby arm previews, and true 3D ball-to-racket collision physics (with Mouse 3D arm fallback).
           </p>
         </div>
         <div class="btn-neon rounded-xl py-3 px-5 text-center text-sm uppercase tracking-wider">
-          Launch PC Court &rarr;
+          Launch 3D PC Court &rarr;
         </div>
       </button>
 
-      <!-- Phone Racket Card -->
+      <!-- Phone 3D Gyro Controller Card -->
       <button id="btnRolePhone" class="glass-card rounded-3xl p-6 sm:p-8 text-left flex flex-col justify-between group hover:border-[#D4FF00]/70 transition-all duration-200 cursor-pointer">
         <div>
           <div class="w-14 h-14 rounded-2xl bg-emerald-600/20 border border-emerald-500/40 flex items-center justify-center mb-5 group-hover:scale-105 transition-transform">
-            <!-- Phone SVG -->
             <svg class="w-8 h-8 text-[#D4FF00]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <rect x="5" y="2" width="14" height="20" rx="2.5"></rect>
               <line x1="12" y1="18" x2="12.01" y2="18"></line>
             </svg>
           </div>
           <div class="flex items-center justify-between mb-2">
-            <h2 class="font-sport text-2xl font-bold text-white">Phone Racket (Controller)</h2>
-            <span id="badgeMobileRec" class="md:hidden inline-block text-[11px] font-bold uppercase px-2.5 py-1 rounded-full bg-[#D4FF00]/15 text-[#D4FF00] border border-[#D4FF00]/30">Recommended</span>
+            <h2 class="font-sport text-2xl font-bold text-white">Phone Racket (3D Gyro)</h2>
+            <span class="md:hidden inline-block text-[11px] font-bold uppercase px-2.5 py-1 rounded-full bg-[#D4FF00]/15 text-[#D4FF00] border border-[#D4FF00]/30">Recommended</span>
           </div>
           <p class="text-slate-400 text-sm leading-relaxed mb-6">
-            Open on your smartphone. Streams live gyroscope &amp; accelerometer wrist-flick swings to the PC court with haptic hit feedback.
+            Open on your smartphone. Streams gimbal-free 3D quaternion orientation, linear acceleration &amp; rotational velocity at 60Hz with impact haptics.
           </p>
         </div>
         <div class="btn-sport rounded-xl py-3 px-5 text-center text-sm font-bold uppercase tracking-wider text-white group-hover:border-[#D4FF00]">
-          Open Phone Controller &rarr;
+          Open 3D Phone Controller &rarr;
         </div>
       </button>
     </div>
 
     <p class="mt-8 text-xs text-slate-500 text-center max-w-md">
-      Tip: Keep a secure grip or wrist strap on your phone. Motion sensors require HTTPS (or localhost) on mobile browsers.
+      Tip: Use a wrist strap or firm grip on your phone. Mobile browsers require HTTPS (e.g., GitHub Pages) to unlock 3D gyroscope sensors.
     </p>
   </section>
 
   <!-- ===================================================================== -->
-  <!-- SCREEN 2: PC HOST SETUP LOBBY                                         -->
+  <!-- SCREEN 2: PC HOST LOBBY WITH LIVE 3D ARM & RACKET PREVIEWS            -->
   <!-- ===================================================================== -->
-  <section id="screen-lobby" class="hidden flex-1 flex flex-col items-center justify-center p-4 sm:p-6">
-    <div class="max-w-5xl w-full">
+  <section id="screen-lobby" class="hidden flex-1 flex flex-col items-center justify-center p-3 sm:p-6">
+    <div class="max-w-6xl w-full">
       <!-- Top Bar -->
-      <div class="flex items-center justify-between mb-5">
-        <button id="btnLobbyBack" class="btn-sport rounded-xl px-4 py-2 text-xs font-semibold text-slate-300 flex items-center gap-2">
+      <div class="flex items-center justify-between mb-4">
+        <button id="btnLobbyBack" class="btn-sport rounded-xl px-4 py-2 text-xs font-semibold text-slate-300">
           &larr; Change Role
         </button>
         <div class="font-sport text-xl sm:text-2xl font-bold tracking-wide">
-          MOTION COURT <span class="text-[#D4FF00]">LOBBY</span>
+          3D COURT <span class="text-[#D4FF00]">LOBBY &amp; RACKET CHECK</span>
         </div>
         <button id="btnMuteLobby" class="btn-sport rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-300">
           🔊 Sound On
@@ -208,129 +202,144 @@
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <!-- Left Column: Match Settings -->
-        <div class="lg:col-span-7 glass-card rounded-3xl p-5 sm:p-7 flex flex-col gap-6">
-          <!-- Game Mode -->
-          <div>
-            <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5">1. Select Match Mode</label>
-            <div class="grid grid-cols-2 gap-3">
-              <button id="modeBotBtn" class="btn-sport active rounded-2xl p-4 text-left">
-                <div class="font-sport text-lg font-bold text-white">vs. Bot</div>
-                <div class="text-xs text-slate-300 mt-0.5">Solo match against AI</div>
-              </button>
-              <button id="modePvpBtn" class="btn-sport rounded-2xl p-4 text-left">
-                <div class="font-sport text-lg font-bold text-white">Player vs. Player</div>
-                <div class="text-xs text-slate-300 mt-0.5">2-Player local / 2 phones</div>
-              </button>
-            </div>
-          </div>
-
-          <!-- Bot Difficulty (Visible only in vs. Bot) -->
-          <div id="botDifficultyWrap">
-            <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5">Bot Difficulty</label>
-            <div class="grid grid-cols-3 gap-2.5">
-              <button data-diff="easy" class="diff-btn btn-sport rounded-xl py-2.5 text-sm font-bold text-white">Easy</button>
-              <button data-diff="pro" class="diff-btn btn-sport active rounded-xl py-2.5 text-sm font-bold text-white">Pro</button>
-              <button data-diff="champion" class="diff-btn btn-sport rounded-xl py-2.5 text-sm font-bold text-white">Champion</button>
-            </div>
-          </div>
-
-          <!-- Handedness Selectors -->
-          <div>
-            <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5">2. Racket Handedness</label>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <!-- P1 Handedness -->
-              <div class="bg-slate-900/70 border border-slate-700/70 rounded-2xl p-4">
-                <div class="flex items-center justify-between mb-2.5">
-                  <span class="text-sm font-bold text-[#D4FF00]">Player 1 (Near)</span>
-                  <span class="text-[11px] text-slate-400" id="p1HandHint">Right-Handed</span>
-                </div>
-                <div class="grid grid-cols-2 gap-2">
-                  <button id="p1RightBtn" class="btn-sport active rounded-xl py-2 text-xs font-bold">Right Hand</button>
-                  <button id="p1LeftBtn" class="btn-sport rounded-xl py-2 text-xs font-bold">Left Hand</button>
-                </div>
-              </div>
-
-              <!-- P2 Handedness (Visible in 2P mode) -->
-              <div id="p2HandWrap" class="hidden bg-slate-900/70 border border-slate-700/70 rounded-2xl p-4">
-                <div class="flex items-center justify-between mb-2.5">
-                  <span class="text-sm font-bold text-sky-400">Player 2 (Far)</span>
-                  <span class="text-[11px] text-slate-400" id="p2HandHint">Right-Handed</span>
-                </div>
-                <div class="grid grid-cols-2 gap-2">
-                  <button id="p2RightBtn" class="btn-sport active rounded-xl py-2 text-xs font-bold">Right Hand</button>
-                  <button id="p2LeftBtn" class="btn-sport rounded-xl py-2 text-xs font-bold">Left Hand</button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Launch Buttons -->
-          <div class="pt-2 flex flex-col sm:flex-row gap-3">
-            <button id="btnStartMatch" class="btn-neon flex-1 rounded-2xl py-4 px-6 font-sport text-lg uppercase tracking-wider">
-              🎾 Start Match
-            </button>
-          </div>
-          <p class="text-xs text-slate-400 -mt-3">
-            You can start immediately with <strong>Mouse &amp; Keyboard</strong> (Click/Space to swing, Mouse X to aim, Shift for lob) or connect your phone(s) at any time.
-          </p>
-        </div>
-
-        <!-- Right Column: Phone Pairing Panel -->
-        <div class="lg:col-span-5 glass-card rounded-3xl p-5 sm:p-7 flex flex-col justify-between gap-5">
-          <div>
-            <div class="flex items-center justify-between mb-2">
-              <span class="text-xs font-bold uppercase tracking-wider text-slate-400">3. Pair Phone Racket</span>
-              <span id="hostPeerStatus" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
-                Initializing...
+        <!-- Left Column: Match Settings + Room Code -->
+        <div class="lg:col-span-5 glass-card rounded-3xl p-5 flex flex-col gap-5">
+          <!-- Room Code Box -->
+          <div class="bg-slate-950/85 border border-slate-700/80 rounded-2xl p-4 text-center">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[11px] font-bold uppercase tracking-widest text-slate-400">PC Room Code</span>
+              <span id="hostPeerStatus" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                Connecting...
               </span>
             </div>
-
-            <!-- Room Code Display -->
-            <div class="bg-slate-950/80 border border-slate-700/80 rounded-2xl p-5 text-center my-3">
-              <div class="text-xs uppercase tracking-widest text-slate-400 mb-1">Room Code</div>
-              <div id="roomCodeDisplay" class="font-sport text-5xl font-bold tracking-[0.22em] text-[#D4FF00] select-all">
-                ----
-              </div>
-              <div class="mt-3 flex items-center justify-center gap-2">
-                <button id="btnCopyLink" class="btn-sport rounded-xl px-3.5 py-1.5 text-xs font-semibold text-slate-200">
-                  📋 Copy Phone Link
-                </button>
-                <button id="btnNewRoom" class="btn-sport rounded-xl px-3.5 py-1.5 text-xs font-semibold text-slate-200">
-                  ↻ New Code
-                </button>
-              </div>
+            <div id="roomCodeDisplay" class="font-sport text-4xl font-bold tracking-[0.22em] text-[#D4FF00] select-all my-1">
+              ----
             </div>
-
-            <p class="text-xs text-slate-400 leading-relaxed">
-              Open this same page on your phone, tap <strong>Phone Racket</strong>, and enter the 4-character Room Code above.
-            </p>
+            <div class="mt-2.5 flex items-center justify-center gap-2">
+              <button id="btnCopyLink" class="btn-sport rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-200">
+                📋 Copy Phone Link
+              </button>
+              <button id="btnNewRoom" class="btn-sport rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-200">
+                ↻ New Code
+              </button>
+            </div>
           </div>
 
-          <!-- Connected Phones Status -->
-          <div class="space-y-3">
-            <!-- P1 Phone Slot -->
-            <div id="p1PhoneCard" class="bg-slate-900/80 border border-slate-700/70 rounded-2xl p-4 flex items-center justify-between">
-              <div class="flex items-center gap-3">
-                <div class="relative w-3 h-3 rounded-full bg-slate-600" id="p1PingDot"></div>
-                <div>
-                  <div class="text-sm font-bold text-white">Player 1 Phone</div>
-                  <div id="p1PhoneStatus" class="text-xs text-slate-400">Waiting (Mouse/Keyboard ready)</div>
-                </div>
+          <!-- Match Mode -->
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Match Mode</label>
+            <div class="grid grid-cols-2 gap-2.5">
+              <button id="modeBotBtn" class="btn-sport active rounded-2xl p-3 text-left">
+                <div class="font-sport text-base font-bold text-white">vs. 3D Bot</div>
+                <div class="text-[11px] text-slate-300">Solo match vs AI</div>
+              </button>
+              <button id="modePvpBtn" class="btn-sport rounded-2xl p-3 text-left">
+                <div class="font-sport text-base font-bold text-white">2P vs. Player</div>
+                <div class="text-[11px] text-slate-300">2 Phones / Local</div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Bot Difficulty -->
+          <div id="botDifficultyWrap">
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Bot Difficulty</label>
+            <div class="grid grid-cols-3 gap-2">
+              <button data-diff="easy" class="diff-btn btn-sport rounded-xl py-2 text-xs font-bold text-white">Easy</button>
+              <button data-diff="pro" class="diff-btn btn-sport active rounded-xl py-2 text-xs font-bold text-white">Pro</button>
+              <button data-diff="champion" class="diff-btn btn-sport rounded-xl py-2 text-xs font-bold text-white">Champion</button>
+            </div>
+          </div>
+
+          <!-- Handedness -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="bg-slate-900/75 border border-slate-700/70 rounded-2xl p-3">
+              <div class="text-xs font-bold text-[#D4FF00] mb-2">Player 1 Hand</div>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button id="p1RightBtn" class="btn-sport active rounded-xl py-1.5 text-xs font-bold">Right</button>
+                <button id="p1LeftBtn" class="btn-sport rounded-xl py-1.5 text-xs font-bold">Left</button>
               </div>
-              <span id="p1PhoneHandBadge" class="hidden text-[11px] font-bold px-2.5 py-1 rounded-lg bg-[#D4FF00]/15 text-[#D4FF00]">R-Hand</span>
             </div>
 
-            <!-- P2 Phone Slot (shown in 2P mode) -->
-            <div id="p2PhoneCard" class="hidden bg-slate-900/80 border border-slate-700/70 rounded-2xl p-4 flex items-center justify-between">
-              <div class="flex items-center gap-3">
-                <div class="relative w-3 h-3 rounded-full bg-slate-600" id="p2PingDot"></div>
-                <div>
-                  <div class="text-sm font-bold text-white">Player 2 Phone</div>
-                  <div id="p2PhoneStatus" class="text-xs text-slate-400">Waiting (Enter key ready)</div>
+            <div id="p2HandWrap" class="hidden bg-slate-900/75 border border-slate-700/70 rounded-2xl p-3">
+              <div class="text-xs font-bold text-sky-400 mb-2">Player 2 Hand</div>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button id="p2RightBtn" class="btn-sport active rounded-xl py-1.5 text-xs font-bold">Right</button>
+                <button id="p2LeftBtn" class="btn-sport rounded-xl py-1.5 text-xs font-bold">Left</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Start Match Button -->
+          <button id="btnStartMatch" class="btn-neon rounded-2xl py-4 px-6 font-sport text-lg uppercase tracking-wider mt-auto">
+            🎾 Enter 3D Stadium
+          </button>
+        </div>
+
+        <!-- Right Column: Live 3D Articulated Arm & Racket Preview Viewports -->
+        <div class="lg:col-span-7 flex flex-col gap-4">
+          <div id="previewGrid" class="grid grid-cols-1 gap-4 flex-1">
+            <!-- P1 Live 3D Preview Card -->
+            <div class="glass-card rounded-3xl p-4 flex flex-col gap-3">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                  <div id="p1PingDot" class="relative w-3 h-3 rounded-full bg-slate-600"></div>
+                  <div>
+                    <div class="font-sport text-base font-bold text-white">Player 1 — Live 3D Arm &amp; Racket</div>
+                    <div id="p1PhoneStatus" class="text-[11px] text-slate-400">Waiting for Phone (Mouse 3D fallback active)</div>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span id="p1SwingBadge" class="opacity-0 transition-opacity text-[11px] font-extrabold uppercase px-2.5 py-1 rounded-full bg-[#D4FF00] text-slate-950">SWINGING!</span>
+                  <span id="p1HzBadge" class="text-[11px] font-mono px-2 py-1 rounded-lg bg-slate-900 text-slate-400 border border-slate-700">0 Hz</span>
                 </div>
               </div>
-              <span id="p2PhoneHandBadge" class="hidden text-[11px] font-bold px-2.5 py-1 rounded-lg bg-sky-500/15 text-sky-300">R-Hand</span>
+
+              <!-- 3D Three.js Canvas Container -->
+              <div id="p1PreviewWrap" class="relative w-full h-56 sm:h-64 rounded-2xl overflow-hidden bg-slate-950 border border-slate-800">
+                <div class="absolute bottom-2 left-3 z-10 text-[10px] font-mono text-slate-400 bg-slate-950/70 px-2 py-1 rounded-lg" id="p1Telemetry">
+                  Y: 0°  P: 0°  R: 0°
+                </div>
+              </div>
+
+              <!-- Swing Speed Bar -->
+              <div class="flex items-center gap-3">
+                <span class="text-[11px] font-bold uppercase text-slate-400 w-24">Swing Speed</span>
+                <div class="flex-1 h-2 bg-slate-900 rounded-full overflow-hidden border border-slate-800">
+                  <div id="p1SpeedBar" class="h-full bg-gradient-to-r from-emerald-400 via-[#D4FF00] to-rose-500 transition-all duration-75" style="width: 0%"></div>
+                </div>
+                <span id="p1SpeedVal" class="text-xs font-mono text-[#D4FF00] w-12 text-right">0.0</span>
+              </div>
+            </div>
+
+            <!-- P2 Live 3D Preview Card (Visible in 2P Mode) -->
+            <div id="p2PreviewCard" class="hidden glass-card rounded-3xl p-4 flex flex-col gap-3">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                  <div id="p2PingDot" class="relative w-3 h-3 rounded-full bg-slate-600"></div>
+                  <div>
+                    <div class="font-sport text-base font-bold text-white">Player 2 — Live 3D Arm &amp; Racket</div>
+                    <div id="p2PhoneStatus" class="text-[11px] text-slate-400">Waiting for P2 Phone (Enter key fallback)</div>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span id="p2SwingBadge" class="opacity-0 transition-opacity text-[11px] font-extrabold uppercase px-2.5 py-1 rounded-full bg-sky-400 text-slate-950">SWINGING!</span>
+                  <span id="p2HzBadge" class="text-[11px] font-mono px-2 py-1 rounded-lg bg-slate-900 text-slate-400 border border-slate-700">0 Hz</span>
+                </div>
+              </div>
+
+              <div id="p2PreviewWrap" class="relative w-full h-48 rounded-2xl overflow-hidden bg-slate-950 border border-slate-800">
+                <div class="absolute bottom-2 left-3 z-10 text-[10px] font-mono text-slate-400 bg-slate-950/70 px-2 py-1 rounded-lg" id="p2Telemetry">
+                  Y: 0°  P: 0°  R: 0°
+                </div>
+              </div>
+
+              <div class="flex items-center gap-3">
+                <span class="text-[11px] font-bold uppercase text-slate-400 w-24">Swing Speed</span>
+                <div class="flex-1 h-2 bg-slate-900 rounded-full overflow-hidden border border-slate-800">
+                  <div id="p2SpeedBar" class="h-full bg-gradient-to-r from-sky-400 via-[#D4FF00] to-rose-500 transition-all duration-75" style="width: 0%"></div>
+                </div>
+                <span id="p2SpeedVal" class="text-xs font-mono text-sky-400 w-12 text-right">0.0</span>
+              </div>
             </div>
           </div>
         </div>
@@ -339,19 +348,18 @@
   </section>
 
   <!-- ===================================================================== -->
-  <!-- SCREEN 3: PHONE RACKET CONTROLLER                                     -->
+  <!-- SCREEN 3: PHONE 3D GYRO RACKET CONTROLLER                             -->
   <!-- ===================================================================== -->
-  <section id="screen-phone" class="hidden flex-1 flex flex-col p-4 max-w-md mx-auto w-full justify-between gap-4">
-    <!-- Header -->
+  <section id="screen-phone" class="hidden flex-1 flex flex-col p-4 max-w-md mx-auto w-full justify-between gap-3.5">
     <div class="flex items-center justify-between">
       <button id="btnPhoneBack" class="btn-sport rounded-xl px-3 py-2 text-xs font-semibold text-slate-300">&larr; Role</button>
-      <div class="font-sport text-lg font-bold text-[#D4FF00]">PHONE RACKET</div>
+      <div class="font-sport text-lg font-bold text-[#D4FF00]">3D PHONE RACKET</div>
       <div id="phoneConnBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-800 text-slate-400 border border-slate-700">
         Disconnected
       </div>
     </div>
 
-    <!-- Pairing Setup Panel -->
+    <!-- Setup Panel -->
     <div id="phoneSetupPanel" class="glass-card rounded-3xl p-5 flex flex-col gap-4">
       <div>
         <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">PC Room Code</label>
@@ -377,61 +385,37 @@
       </div>
 
       <button id="btnPhoneConnect" class="btn-neon rounded-2xl py-4 font-sport text-base uppercase tracking-wider">
-        Connect &amp; Enable Motion Sensors
+        Connect &amp; Enable 3D Gyro
       </button>
 
       <p class="text-[11px] text-slate-400 text-center">
-        Uses gyroscope + accelerometer wrist-flick detection. Hold phone firmly!
+        Streams 3D quaternion orientation + swing velocity at 60Hz. Use a wrist strap!
       </p>
     </div>
 
-    <!-- Live Racket Controller Panel (Shown after connecting) -->
-    <div id="phoneActivePanel" class="hidden flex-1 flex flex-col gap-3.5">
-      <!-- Live Racket Tilt Visual + Last Shot -->
-      <div class="glass-card rounded-3xl p-4 flex flex-col items-center justify-center relative overflow-hidden">
-        <div class="w-full flex items-center justify-between text-xs text-slate-400 mb-2">
+    <!-- Live 3D Controller Panel -->
+    <div id="phoneActivePanel" class="hidden flex-1 flex flex-col gap-3">
+      <!-- Mini Live 3D Racket Viewport on Phone -->
+      <div class="glass-card rounded-3xl p-3 flex flex-col gap-2">
+        <div class="flex items-center justify-between text-xs px-1">
           <span id="phoneActiveMeta" class="font-bold text-white">P1 • Right Hand</span>
-          <span id="phoneSensorStatus" class="text-emerald-400 font-semibold">Sensors Live</span>
+          <span id="phoneSensorStatus" class="text-emerald-400 font-semibold">3D Quaternion Live</span>
         </div>
 
-        <!-- Animated SVG Racket -->
-        <div class="my-2 flex items-center justify-center h-36 w-full">
-          <svg id="phoneRacketSvg" class="w-28 h-28 transition-transform duration-75" viewBox="0 0 120 120">
-            <defs>
-              <linearGradient id="racketGrad" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stop-color="#D4FF00"/>
-                <stop offset="100%" stop-color="#38BDF8"/>
-              </linearGradient>
-            </defs>
-            <!-- Racket Head -->
-            <ellipse cx="60" cy="42" rx="28" ry="34" fill="rgba(212,255,0,0.08)" stroke="url(#racketGrad)" stroke-width="5"/>
-            <!-- Strings -->
-            <g stroke="rgba(255,255,255,0.28)" stroke-width="1">
-              <line x1="44" y1="14" x2="44" y2="70"/><line x1="52" y1="10" x2="52" y2="74"/>
-              <line x1="60" y1="8" x2="60" y2="76"/><line x1="68" y1="10" x2="68" y2="74"/>
-              <line x1="76" y1="14" x2="76" y2="70"/>
-              <line x1="34" y1="26" x2="86" y2="26"/><line x1="32" y1="36" x2="88" y2="36"/>
-              <line x1="32" y1="46" x2="88" y2="46"/><line x1="35" y1="56" x2="85" y2="56"/>
-            </g>
-            <!-- Throat & Handle -->
-            <path d="M48 73 L56 88 L64 88 L72 73" fill="none" stroke="#94A3B8" stroke-width="4" stroke-linejoin="round"/>
-            <rect x="55" y="88" width="10" height="26" rx="3" fill="#1E293B" stroke="#D4FF00" stroke-width="2"/>
-          </svg>
+        <div id="phone3DWrap" class="w-full h-44 rounded-2xl overflow-hidden bg-slate-950 border border-slate-800 relative">
+          <div id="phoneQuatReadout" class="absolute bottom-2 left-2.5 text-[10px] font-mono text-slate-400 bg-slate-950/75 px-2 py-0.5 rounded">
+            Point at PC &amp; tap Recenter
+          </div>
         </div>
 
-        <!-- Last Shot Badge -->
-        <div id="phoneLastShot" class="font-sport text-lg font-bold tracking-wider text-[#D4FF00] h-7">
-          READY TO SWING
-        </div>
-
-        <!-- Swing Power Meter -->
-        <div class="w-full mt-2">
+        <!-- Live Swing Velocity Meter -->
+        <div class="px-1">
           <div class="flex justify-between text-[11px] text-slate-400 mb-1">
-            <span>Swing Power</span>
-            <span id="phonePowerVal">0%</span>
+            <span>3D Swing Velocity</span>
+            <span id="phonePowerVal" class="font-mono text-[#D4FF00]">0%</span>
           </div>
           <div class="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden border border-slate-700">
-            <div id="phonePowerBar" class="h-full bg-gradient-to-r from-emerald-400 via-[#D4FF00] to-rose-500 transition-all duration-100" style="width: 0%"></div>
+            <div id="phonePowerBar" class="h-full bg-gradient-to-r from-emerald-400 via-[#D4FF00] to-rose-500 transition-all duration-75" style="width: 0%"></div>
           </div>
         </div>
       </div>
@@ -441,25 +425,22 @@
         🎾 TOSS / SERVE
       </button>
 
-      <!-- Controls: Calibrate, Sensitivity, Hand Switch, Test Swing -->
+      <!-- Calibration & Sensitivity -->
       <div class="glass-card rounded-3xl p-4 flex flex-col gap-3">
         <div>
           <div class="flex justify-between text-xs mb-1">
-            <span class="text-slate-300 font-semibold">Swing Sensitivity (Wrist-Flick)</span>
-            <span id="sensLabel" class="text-[#D4FF00] font-bold">Medium</span>
+            <span class="text-slate-300 font-semibold">Swing Sensitivity</span>
+            <span id="sensLabel" class="text-[#D4FF00] font-bold">1.0x</span>
           </div>
-          <input id="phoneSensSlider" type="range" min="1" max="10" value="6" class="w-full" />
+          <input id="phoneSensSlider" type="range" min="0.5" max="2.0" step="0.1" value="1.0" class="w-full" />
         </div>
 
-        <div class="grid grid-cols-3 gap-2">
-          <button id="btnPhoneCalibrate" class="btn-sport rounded-xl py-2.5 text-xs font-bold text-white">
-            🎯 Recenter
+        <div class="grid grid-cols-2 gap-2.5">
+          <button id="btnPhoneCalibrate" class="btn-sport active rounded-xl py-3 text-xs font-bold text-white">
+            🎯 Recenter / Calibrate
           </button>
-          <button id="btnPhoneSwapHand" class="btn-sport rounded-xl py-2.5 text-xs font-bold text-white">
+          <button id="btnPhoneSwapHand" class="btn-sport rounded-xl py-3 text-xs font-bold text-white">
             ✋ Swap Hand
-          </button>
-          <button id="btnPhoneTestSwing" class="btn-sport rounded-xl py-2.5 text-xs font-bold text-[#D4FF00]">
-            ⚡ Tap Swing
           </button>
         </div>
       </div>
@@ -467,12 +448,11 @@
   </section>
 
   <!-- ===================================================================== -->
-  <!-- SCREEN 4: PC 2.5D PERSPECTIVE TENNIS COURT & GAMEPLAY                 -->
+  <!-- SCREEN 4: FULL 3D STADIUM COURT & MATCHPLAY                           -->
   <!-- ===================================================================== -->
   <section id="screen-game" class="hidden flex-1 flex flex-col h-screen max-h-screen overflow-hidden">
-    <!-- Broadcast Scoreboard Top Bar -->
-    <header class="bg-slate-950/90 border-b border-slate-800 px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2 z-20">
-      <!-- Scoreboard -->
+    <!-- Top HUD -->
+    <header class="bg-slate-950/90 border-b border-slate-800 px-3 sm:px-5 py-2 flex items-center justify-between gap-2 z-20">
       <div class="flex items-center gap-2 sm:gap-4">
         <div class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 flex items-center gap-3">
           <div class="flex items-center gap-2">
@@ -490,45 +470,44 @@
           </div>
         </div>
 
-        <!-- Live Speed & Rally -->
-        <div class="hidden md:flex items-center gap-3 text-xs">
-          <div class="bg-slate-900/80 border border-slate-800 rounded-lg px-3 py-1.5">
-            <span class="text-slate-400">SPEED:</span>
+        <div class="hidden md:flex items-center gap-2.5 text-xs">
+          <div class="bg-slate-900/80 border border-slate-800 rounded-lg px-2.5 py-1.5">
+            <span class="text-slate-400">RADAR:</span>
             <span id="hudSpeed" class="font-sport font-bold text-[#D4FF00] ml-1">-- km/h</span>
           </div>
-          <div class="bg-slate-900/80 border border-slate-800 rounded-lg px-3 py-1.5">
+          <div class="bg-slate-900/80 border border-slate-800 rounded-lg px-2.5 py-1.5">
             <span class="text-slate-400">RALLY:</span>
             <span id="hudRally" class="font-sport font-bold text-white ml-1">0</span>
           </div>
         </div>
       </div>
 
-      <!-- Room Code + Actions -->
       <div class="flex items-center gap-2">
-        <div class="hidden sm:flex items-center gap-1.5 bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs">
+        <button id="btnToggleCam" class="btn-sport rounded-xl px-3 py-1.5 text-xs font-bold text-slate-200">
+          🎥 Cam: Behind P1
+        </button>
+        <div class="hidden sm:flex items-center gap-1.5 bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs">
           <span class="text-slate-400">ROOM:</span>
           <span id="hudRoomCode" class="font-sport font-bold text-[#D4FF00]">----</span>
         </div>
-        <button id="btnMuteGame" class="btn-sport rounded-xl px-3 py-1.5 text-xs font-bold text-slate-200">🔊</button>
+        <button id="btnMuteGame" class="btn-sport rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-200">🔊</button>
         <button id="btnBackLobby" class="btn-sport rounded-xl px-3 py-1.5 text-xs font-bold text-slate-200">Lobby</button>
       </div>
     </header>
 
-    <!-- Main Canvas Container -->
-    <div id="canvasWrap" class="relative flex-1 w-full overflow-hidden bg-slate-950">
-      <canvas id="courtCanvas"></canvas>
-
-      <!-- Floating Callout Overlay -->
-      <div id="calloutBanner" class="pointer-events-none absolute inset-x-0 top-10 flex flex-col items-center justify-center opacity-0 transition-all duration-200 transform scale-90">
-        <div id="calloutText" class="font-sport text-4xl sm:text-6xl font-bold italic tracking-wider text-[#D4FF00] drop-shadow-[0_4px_18px_rgba(0,0,0,0.85)]">
+    <!-- 3D WebGL Stadium Viewport -->
+    <div id="game3DWrap" class="relative flex-1 w-full overflow-hidden bg-slate-950">
+      <!-- Floating Shot Callout -->
+      <div id="calloutBanner" class="pointer-events-none absolute inset-x-0 top-8 flex flex-col items-center justify-center opacity-0 transition-all duration-200 transform scale-90 z-10">
+        <div id="calloutText" class="font-sport text-4xl sm:text-6xl font-bold italic tracking-wider text-[#D4FF00] drop-shadow-[0_4px_20px_rgba(0,0,0,0.9)]">
           FOREHAND!
         </div>
-        <div id="calloutSub" class="text-xs sm:text-sm font-bold uppercase tracking-widest text-white bg-slate-900/80 px-3 py-1 rounded-full mt-1">
-          124 km/h
+        <div id="calloutSub" class="text-xs sm:text-sm font-bold uppercase tracking-widest text-white bg-slate-950/85 px-3.5 py-1 rounded-full mt-1 border border-slate-700">
+          118 km/h
         </div>
       </div>
 
-      <!-- Match Win Modal Overlay -->
+      <!-- Match Over Modal -->
       <div id="matchOverModal" class="hidden absolute inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 z-30">
         <div class="glass-card rounded-3xl p-8 max-w-md w-full text-center">
           <div class="text-4xl mb-2">🏆</div>
@@ -542,1356 +521,1722 @@
       </div>
     </div>
 
-    <!-- Bottom Controls Hint Bar -->
+    <!-- Bottom Hint Bar -->
     <footer class="bg-slate-950/90 border-t border-slate-800 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] sm:text-xs text-slate-400">
-      <div id="controlsHint">
-        <span class="text-[#D4FF00] font-bold">PC Controls:</span> Click or <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-white">Space</kbd> to Toss/Swing • Move Mouse to Aim • <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-white">Shift</kbd> + Swing for Lob • <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-white">A/D</kbd> Nudge
+      <div>
+        <span class="text-[#D4FF00] font-bold">3D Controls:</span> Swing Phone to physically hit ball • <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-white">Space</kbd> / Phone Serve to Toss • Move Mouse to swing 3D arm (no-phone mode) • <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-white">WASD</kbd> Fine Step
       </div>
       <div id="servePrompt" class="font-bold text-[#D4FF00]">
-        Press SPACE / Click or Tap SERVE on Phone to Toss
+        Press SPACE or Tap SERVE on Phone to Toss
       </div>
     </footer>
   </section>
 
   <!-- ===================================================================== -->
-  <!-- APPLICATION LOGIC (PeerJS, Sensors, Audio, 2.5D Tennis Physics)       -->
+  <!-- THREE.JS 3D ENGINE + QUATERNION GYRO + PEERJS WEBRTC                  -->
   <!-- ===================================================================== -->
-  <script>
-    (() => {
-      'use strict';
+  <script type="module">
+    import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js';
 
-      // ===================================================================
-      // 1. GLOBAL STATE & CONFIGURATION
-      // ===================================================================
-      const state = {
-        role: null, // 'pc' | 'phone'
-        roomCode: '',
-        mode: 'bot', // 'bot' | 'pvp'
-        difficulty: 'pro', // 'easy' | 'pro' | 'champion'
-        p1Hand: 'right', // 'right' | 'left'
-        p2Hand: 'right',
-        muted: false,
-        inMatch: false,
-        // PeerJS Host
-        hostPeer: null,
-        phoneConns: { p1: null, p2: null },
-        // PeerJS Phone
-        phonePeer: null,
-        hostConn: null,
-        phoneSlot: 'p1',
-        phoneHand: 'right',
-        wakeLock: null
+    // =====================================================================
+    // 1. GLOBAL STATE & HELPERS
+    // =====================================================================
+    const $ = (id) => document.getElementById(id);
+
+    const state = {
+      role: null,
+      roomCode: '',
+      mode: 'bot',        // 'bot' | 'pvp'
+      difficulty: 'pro',  // 'easy' | 'pro' | 'champion'
+      p1Hand: 'right',
+      p2Hand: 'right',
+      muted: false,
+      inMatch: false,
+      camMode: 'behind',  // 'behind' | 'broadcast'
+      // PeerJS
+      hostPeer: null,
+      phoneConns: { p1: null, p2: null },
+      phonePeer: null,
+      hostConn: null,
+      phoneSlot: 'p1',
+      phoneHand: 'right',
+      wakeLock: null
+    };
+
+    // Live telemetry from connected phones (or mouse fallback)
+    const phoneInput = {
+      p1: {
+        connected: false,
+        quat: new THREE.Quaternion(),
+        targetQuat: new THREE.Quaternion(),
+        acc: new THREE.Vector3(),
+        rot: new THREE.Vector3(),
+        swingSpeed: 0,
+        sensitivity: 1.0,
+        packetCount: 0,
+        hz: 0,
+        lastPacketTime: 0
+      },
+      p2: {
+        connected: false,
+        quat: new THREE.Quaternion(),
+        targetQuat: new THREE.Quaternion(),
+        acc: new THREE.Vector3(),
+        rot: new THREE.Vector3(),
+        swingSpeed: 0,
+        sensitivity: 1.0,
+        packetCount: 0,
+        hz: 0,
+        lastPacketTime: 0
+      }
+    };
+
+    function showToast(msg, type = 'info') {
+      const container = $('toastContainer');
+      const el = document.createElement('div');
+      const colors = {
+        info: 'border-slate-600 bg-slate-900/95 text-white',
+        success: 'border-emerald-500/60 bg-emerald-950/95 text-emerald-200',
+        warn: 'border-amber-500/60 bg-amber-950/95 text-amber-200',
+        error: 'border-rose-500/60 bg-rose-950/95 text-rose-200'
       };
+      el.className = `pointer-events-auto border rounded-2xl px-4 py-3 text-xs font-semibold shadow-xl transition-all duration-300 ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateX(20px)';
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
 
-      // ===================================================================
-      // 2. UI HELPERS & TOASTS
-      // ===================================================================
-      const $ = (id) => document.getElementById(id);
+    function showScreen(screenId) {
+      ['screen-landing', 'screen-lobby', 'screen-phone', 'screen-game'].forEach((id) => {
+        $(id).classList.toggle('hidden', id !== screenId);
+      });
+    }
 
-      function showToast(msg, type = 'info') {
-        const container = $('toastContainer');
-        const el = document.createElement('div');
-        const colors = {
-          info: 'border-slate-600 bg-slate-900/95 text-white',
-          success: 'border-emerald-500/60 bg-emerald-950/95 text-emerald-200',
-          warn: 'border-amber-500/60 bg-amber-950/95 text-amber-200',
-          error: 'border-rose-500/60 bg-rose-950/95 text-rose-200'
-        };
-        el.className = `pointer-events-auto border rounded-2xl px-4 py-3 text-xs font-semibold shadow-xl transition-all duration-300 ${colors[type] || colors.info}`;
-        el.textContent = msg;
-        container.appendChild(el);
-        setTimeout(() => {
-          el.style.opacity = '0';
-          el.style.transform = 'translateX(20px)';
-          setTimeout(() => el.remove(), 300);
-        }, 3200);
+    function generateRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      return code;
+    }
+
+    // =====================================================================
+    // 2. PROCEDURAL WEB AUDIO SOUND EFFECTS
+    // =====================================================================
+    const SoundFX = (() => {
+      let ctx = null;
+      function ensureCtx() {
+        if (state.muted) return null;
+        if (!ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) ctx = new AC();
+        }
+        if (ctx && ctx.state === 'suspended') ctx.resume();
+        return ctx;
       }
 
-      function showScreen(screenId) {
-        ['screen-landing', 'screen-lobby', 'screen-phone', 'screen-game'].forEach((id) => {
-          $(id).classList.toggle('hidden', id !== screenId);
-        });
+      function tone(f1, f2, dur, type = 'triangle', vol = 0.2) {
+        const c = ensureCtx();
+        if (!c) return;
+        const now = c.currentTime;
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(f1, now);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(25, f2), now + dur);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(gain);
+        gain.connect(c.destination);
+        osc.start(now);
+        osc.stop(now + dur);
       }
 
-      function generateRoomCode() {
-        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-        let code = '';
-        for (let i = 0; i < 4; i++) {
-          code += chars[Math.floor(Math.random() * chars.length)];
-        }
-        return code;
-      }
-
-      // ===================================================================
-      // 3. WEB AUDIO API SYNTHESIZED SOUND EFFECTS
-      // ===================================================================
-      const SoundFX = (() => {
-        let ctx = null;
-        function ensureCtx() {
-          if (state.muted) return null;
-          if (!ctx) {
-            const AudioCtx = window.AudioContext || window.webkitAudioContext;
-            if (AudioCtx) ctx = new AudioCtx();
-          }
-          if (ctx && ctx.state === 'suspended') ctx.resume();
-          return ctx;
-        }
-
-        function playTone(freq, endFreq, duration, type = 'sine', gainVal = 0.2) {
-          const c = ensureCtx();
-          if (!c) return;
-          const now = c.currentTime;
-          const osc = c.createOscillator();
-          const gain = c.createGain();
-          osc.type = type;
-          osc.frequency.setValueAtTime(freq, now);
-          osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
-          gain.gain.setValueAtTime(gainVal, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-          osc.connect(gain);
-          gain.connect(c.destination);
-          osc.start(now);
-          osc.stop(now + duration);
-        }
-
-        return {
-          hit(power = 0.7) {
-            const base = 180 + power * 140;
-            playTone(base, 65, 0.11, 'triangle', 0.28 + power * 0.12);
-            playTone(base * 2.1, 120, 0.06, 'sine', 0.15);
-          },
-          smash() {
-            playTone(340, 55, 0.18, 'sawtooth', 0.3);
-            playTone(680, 110, 0.12, 'triangle', 0.22);
-          },
-          bounce() {
-            playTone(150, 75, 0.08, 'sine', 0.18);
-          },
-          net() {
-            playTone(95, 42, 0.16, 'square', 0.14);
-          },
-          toss() {
-            playTone(260, 440, 0.12, 'sine', 0.12);
-          },
-          point(win = true) {
-            if (win) {
-              playTone(523.25, 523.25, 0.12, 'triangle', 0.18);
-              setTimeout(() => playTone(659.25, 659.25, 0.14, 'triangle', 0.18), 90);
-              setTimeout(() => playTone(783.99, 783.99, 0.25, 'triangle', 0.2), 180);
-            } else {
-              playTone(310, 220, 0.24, 'sawtooth', 0.14);
-            }
-          }
-        };
-      })();
-
-      function toggleMute() {
-        state.muted = !state.muted;
-        const label = state.muted ? '🔇 Muted' : '🔊 Sound On';
-        $('btnMuteLobby').textContent = label;
-        $('btnMuteGame').textContent = state.muted ? '🔇' : '🔊';
-      }
-
-      // ===================================================================
-      // 4. PEERJS HOST LOGIC (PC)
-      // ===================================================================
-      function initHostPeer(customCode) {
-        if (state.hostPeer) {
-          try { state.hostPeer.destroy(); } catch (_) {}
-        }
-        state.phoneConns = { p1: null, p2: null };
-        updatePhoneSlotUI('p1', false);
-        updatePhoneSlotUI('p2', false);
-
-        state.roomCode = customCode || generateRoomCode();
-        $('roomCodeDisplay').textContent = state.roomCode;
-        $('hudRoomCode').textContent = state.roomCode;
-        $('hostPeerStatus').textContent = 'Connecting...';
-        $('hostPeerStatus').className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30';
-
-        const peerId = `mt-${state.roomCode}`;
-        const peer = new Peer(peerId, { debug: 1 });
-        state.hostPeer = peer;
-
-        peer.on('open', () => {
-          $('hostPeerStatus').textContent = 'Ready to Pair';
-          $('hostPeerStatus').className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
-        });
-
-        peer.on('error', (err) => {
-          if (err.type === 'unavailable-id') {
-            initHostPeer(generateRoomCode());
+      return {
+        stringThwack(force = 0.7) {
+          const base = 175 + force * 165;
+          tone(base, 58, 0.12, 'triangle', 0.25 + force * 0.18);
+          tone(base * 2.3, 130, 0.06, 'sine', 0.14);
+        },
+        bounce() {
+          tone(145, 72, 0.08, 'sine', 0.18);
+        },
+        netThud() {
+          tone(95, 40, 0.16, 'square', 0.14);
+        },
+        toss() {
+          tone(250, 420, 0.11, 'sine', 0.12);
+        },
+        point(win = true) {
+          if (win) {
+            tone(523.25, 523.25, 0.12, 'triangle', 0.18);
+            setTimeout(() => tone(659.25, 659.25, 0.14, 'triangle', 0.18), 90);
+            setTimeout(() => tone(783.99, 783.99, 0.24, 'triangle', 0.2), 180);
           } else {
-            $('hostPeerStatus').textContent = 'Offline (PC Mode OK)';
-            $('hostPeerStatus').className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30';
-            showToast('PeerJS network busy — PC controls still work!', 'warn');
+            tone(290, 200, 0.24, 'sawtooth', 0.13);
           }
-        });
+        }
+      };
+    })();
 
-        peer.on('connection', (conn) => {
-          conn.on('data', (msg) => handlePhoneMessage(conn, msg));
-          conn.on('close', () => {
-            if (state.phoneConns.p1 === conn) {
-              state.phoneConns.p1 = null;
-              updatePhoneSlotUI('p1', false);
-              showToast('Player 1 Phone disconnected', 'warn');
-            } else if (state.phoneConns.p2 === conn) {
-              state.phoneConns.p2 = null;
-              updatePhoneSlotUI('p2', false);
-              showToast('Player 2 Phone disconnected', 'warn');
+    // =====================================================================
+    // 3. DETAILED 3D TENNIS RACKET & ARTICULATED BIOMECHANICAL ARM RIG
+    // =====================================================================
+    function createStringTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, 256, 256);
+      ctx.fillStyle = 'rgba(212, 255, 0, 0.09)';
+      ctx.fillRect(0, 0, 256, 256);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+      ctx.lineWidth = 2;
+      for (let i = 16; i < 256; i += 18) {
+        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 256); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(256, i); ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    const sharedStringTex = createStringTexture();
+
+    function buildDetailedRacket(accentHex = 0xD4FF00) {
+      const racket = new THREE.Group();
+
+      const gripMat = new THREE.MeshStandardMaterial({ color: 0x1E293B, roughness: 0.8 });
+      const frameMat = new THREE.MeshStandardMaterial({ color: accentHex, metalness: 0.35, roughness: 0.35 });
+      const throatMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.4, roughness: 0.4 });
+
+      // Grip (aligned along +Y from 0 to 0.22)
+      const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.02, 0.22, 12), gripMat);
+      grip.position.y = 0.11;
+      grip.castShadow = true;
+      racket.add(grip);
+
+      // Throat Y-frame
+      const leftStrut = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.012, 0.19, 8), throatMat);
+      leftStrut.position.set(-0.045, 0.29, 0);
+      leftStrut.rotation.z = 0.28;
+      racket.add(leftStrut);
+
+      const rightStrut = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.012, 0.19, 8), throatMat);
+      rightStrut.position.set(0.045, 0.29, 0);
+      rightStrut.rotation.z = -0.28;
+      racket.add(rightStrut);
+
+      // Oval Rim (Torus scaled into tennis head ellipse: rx ~ 0.17, ry ~ 0.22)
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.175, 0.014, 12, 32), frameMat);
+      rim.scale.set(0.95, 1.24, 1.0);
+      rim.position.y = 0.56;
+      rim.castShadow = true;
+      racket.add(rim);
+
+      // Translucent String Bed (Plane/Circle inside rim, normal along +Z in local space)
+      const stringGeo = new THREE.CircleGeometry(0.172, 24);
+      stringGeo.scale(0.95, 1.24, 1.0);
+      const stringMat = new THREE.MeshBasicMaterial({
+        map: sharedStringTex,
+        transparent: true,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+      const strings = new THREE.Mesh(stringGeo, stringMat);
+      strings.position.y = 0.56;
+      racket.add(strings);
+
+      // Invisible marker at exact sweet-spot center of the string bed for 3D collision
+      const headCenter = new THREE.Object3D();
+      headCenter.position.set(0, 0.56, 0);
+      racket.add(headCenter);
+
+      // Marker slightly along +Z normal to compute world-space face normal
+      const headNormalPt = new THREE.Object3D();
+      headNormalPt.position.set(0, 0.56, 1.0);
+      racket.add(headNormalPt);
+
+      return { racket, headCenter, headNormalPt };
+    }
+
+    /**
+     * Builds a full hierarchical 3D tennis player with articulated:
+     * root -> legs + torso -> head + shoulderPivot -> upperArm -> elbowPivot -> forearm -> wristPivot -> 3D hand -> racket
+     */
+    function createPlayerRig({ shirtHex = 0x16A34A, accentHex = 0xD4FF00, hand = 'right', isPreview = false } = {}) {
+      const root = new THREE.Group();
+
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xF3C69F, roughness: 0.6 });
+      const shirtMat = new THREE.MeshStandardMaterial({ color: shirtHex, roughness: 0.55 });
+      const shortsMat = new THREE.MeshStandardMaterial({ color: 0x0F172A, roughness: 0.7 });
+      const shoeMat = new THREE.MeshStandardMaterial({ color: 0xF8FAFC, roughness: 0.5 });
+
+      // Legs (hidden or cropped nicely in preview, animated on court)
+      const leftLeg = new THREE.Group();
+      leftLeg.position.set(-0.14, 0.88, 0);
+      const legMeshL = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.055, 0.82, 10), shortsMat);
+      legMeshL.position.y = -0.41;
+      legMeshL.castShadow = true;
+      leftLeg.add(legMeshL);
+      const shoeL = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.08, 0.22), shoeMat);
+      shoeL.position.set(0, -0.84, 0.04);
+      leftLeg.add(shoeL);
+      root.add(leftLeg);
+
+      const rightLeg = new THREE.Group();
+      rightLeg.position.set(0.14, 0.88, 0);
+      const legMeshR = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.055, 0.82, 10), shortsMat);
+      legMeshR.position.y = -0.41;
+      legMeshR.castShadow = true;
+      rightLeg.add(legMeshR);
+      const shoeR = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.08, 0.22), shoeMat);
+      shoeR.position.set(0, -0.84, 0.04);
+      rightLeg.add(shoeR);
+      root.add(rightLeg);
+
+      // Torso Pivot (rotates naturally into forehand/backhand turns)
+      const torso = new THREE.Group();
+      torso.position.set(0, 0.92, 0);
+      root.add(torso);
+
+      const chest = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.56, 0.24), shirtMat);
+      chest.position.y = 0.28;
+      chest.castShadow = true;
+      torso.add(chest);
+
+      // Head + Cap/Headband
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.135, 16, 16), skinMat);
+      head.position.set(0, 0.72, 0);
+      head.castShadow = true;
+      torso.add(head);
+
+      const band = new THREE.Mesh(new THREE.TorusGeometry(0.132, 0.018, 8, 20), new THREE.MeshStandardMaterial({ color: accentHex }));
+      band.rotation.x = Math.PI / 2;
+      band.position.set(0, 0.76, 0);
+      torso.add(band);
+
+      // Non-racket balance arm
+      const offShoulder = new THREE.Group();
+      const offArm = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.04, 0.52, 10), skinMat);
+      offArm.position.y = -0.26;
+      offShoulder.add(offArm);
+      torso.add(offShoulder);
+
+      // Articulated Racket Arm Hierarchy
+      const shoulderPivot = new THREE.Group();
+      torso.add(shoulderPivot);
+
+      const shoulderJoint = new THREE.Mesh(new THREE.SphereGeometry(0.065, 12, 12), shirtMat);
+      shoulderPivot.add(shoulderJoint);
+
+      // Upper Arm (extends along -Y from shoulder)
+      const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.046, 0.30, 10), skinMat);
+      upperArm.position.y = -0.15;
+      upperArm.castShadow = true;
+      shoulderPivot.add(upperArm);
+
+      // Elbow Pivot
+      const elbowPivot = new THREE.Group();
+      elbowPivot.position.set(0, -0.30, 0);
+      shoulderPivot.add(elbowPivot);
+
+      const elbowJoint = new THREE.Mesh(new THREE.SphereGeometry(0.048, 10, 10), skinMat);
+      elbowPivot.add(elbowJoint);
+
+      // Forearm (extends along -Y from elbow)
+      const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.036, 0.27, 10), skinMat);
+      forearm.position.y = -0.135;
+      forearm.castShadow = true;
+      elbowPivot.add(forearm);
+
+      // Wrist Pivot
+      const wristPivot = new THREE.Group();
+      wristPivot.position.set(0, -0.27, 0);
+      elbowPivot.add(wristPivot);
+
+      // 3D Hand gripping the racket handle
+      const palm = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.095, 0.05), skinMat);
+      palm.position.set(0, -0.02, 0.01);
+      wristPivot.add(palm);
+
+      const fingers = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, 0.055), skinMat);
+      fingers.position.set(0, -0.02, 0.035);
+      wristPivot.add(fingers);
+
+      // Detailed 3D Tennis Racket mounted in hand
+      const { racket, headCenter, headNormalPt } = buildDetailedRacket(accentHex);
+      // Orient racket so it extends naturally out of the hand forward/upward
+      racket.position.set(0, -0.04, 0.02);
+      racket.rotation.x = Math.PI * 0.42;
+      wristPivot.add(racket);
+
+      const rig = {
+        root,
+        torso,
+        leftLeg,
+        rightLeg,
+        shoulderPivot,
+        offShoulder,
+        elbowPivot,
+        wristPivot,
+        racket,
+        headCenter,
+        headNormalPt,
+        hand,
+        setHand(newHand) {
+          this.hand = newHand;
+          const s = newHand === 'right' ? 1 : -1;
+          this.shoulderPivot.position.set(s * 0.25, 0.50, 0);
+          this.offShoulder.position.set(-s * 0.25, 0.50, 0);
+          this.offShoulder.rotation.set(0.35, 0, -s * 0.25);
+        }
+      };
+
+      rig.setHand(hand);
+      if (isPreview) {
+        leftLeg.visible = false;
+        rightLeg.visible = false;
+      }
+      return rig;
+    }
+
+    /**
+     * Drives the articulated 3D rig biomechanically from a calibrated 3D quaternion & swing speed.
+     * Ensures natural torso twist, shoulder arc, elbow bend/extension, and accurate 3D wrist/racket face angle.
+     */
+    const _euler = new THREE.Euler(0, 0, 0, 'YXZ');
+    function applyBiomechanicsToRig(rig, quat, swingSpeed = 0, stridePhase = 0) {
+      _euler.setFromQuaternion(quat, 'YXZ');
+      const yaw = THREE.MathUtils.clamp(_euler.y, -1.55, 1.55);
+      const pitch = THREE.MathUtils.clamp(_euler.x, -1.25, 1.25);
+      const roll = THREE.MathUtils.clamp(_euler.z, -1.55, 1.55);
+
+      const s = rig.hand === 'right' ? 1 : -1;
+      const extFactor = THREE.MathUtils.clamp(swingSpeed / 12, 0, 1);
+
+      // 1. Torso twists naturally into forehand / backhand turns
+      rig.torso.rotation.y = yaw * 0.36;
+      rig.torso.rotation.x = THREE.MathUtils.clamp(-pitch * 0.1, -0.18, 0.22);
+
+      // 2. Shoulder swings across body & lifts for overheads/lobs
+      rig.shoulderPivot.rotation.x = -0.65 - pitch * 0.58 - extFactor * 0.22;
+      rig.shoulderPivot.rotation.y = yaw * 0.55;
+      rig.shoulderPivot.rotation.z = s * (0.28 + extFactor * 0.18) - yaw * 0.22 * s;
+
+      // 3. Elbow naturally bends and extends through contact/follow-through (never a rigid rod)
+      const baseBend = -0.82;
+      const dynamicBend = baseBend + extFactor * 0.42 + Math.abs(yaw) * 0.16;
+      rig.elbowPivot.rotation.x = THREE.MathUtils.clamp(dynamicBend, -1.35, -0.18);
+      rig.elbowPivot.rotation.z = -s * 0.12;
+
+      // 4. Wrist & racket face faithfully reflect 3D tilt, roll, and yaw
+      rig.wristPivot.rotation.set(
+        pitch * 0.48,
+        yaw * 0.35,
+        roll * 0.85
+      );
+
+      // 5. Off-arm counter-balance
+      rig.offShoulder.rotation.x = 0.35 + pitch * 0.2;
+      rig.offShoulder.rotation.y = -yaw * 0.35;
+
+      // 6. Leg stride animation
+      rig.leftLeg.rotation.x = Math.sin(stridePhase) * 0.38;
+      rig.rightLeg.rotation.x = -Math.sin(stridePhase) * 0.38;
+    }
+
+    // =====================================================================
+    // 4. LIVE 3D LOBBY PREVIEW VIEWPORTS (P1 & P2)
+    // =====================================================================
+    function createLobbyPreview(containerId, shirtHex, accentHex, hand) {
+      const container = $(containerId);
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x091020);
+
+      const camera = new THREE.PerspectiveCamera(42, 1.6, 0.1, 30);
+      camera.position.set(0, 1.55, 1.95);
+      camera.lookAt(0, 1.25, 0);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.appendChild(renderer.domElement);
+
+      const hemi = new THREE.HemisphereLight(0xE2E8F0, 0x1E293B, 1.1);
+      scene.add(hemi);
+      const dir = new THREE.DirectionalLight(0xFFFFFF, 1.2);
+      dir.position.set(2, 4, 3);
+      scene.add(dir);
+
+      // Subtle floor grid ring
+      const grid = new THREE.GridHelper(3, 10, 0x334155, 0x1E293B);
+      grid.position.y = 0.75;
+      scene.add(grid);
+
+      const rig = createPlayerRig({ shirtHex, accentHex, hand, isPreview: true });
+      // Face slightly toward viewer so player sees their 3D arm clearly
+      rig.root.rotation.y = Math.PI * 0.12;
+      scene.add(rig.root);
+
+      function resize() {
+        const w = container.clientWidth || 320;
+        const h = container.clientHeight || 220;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h, false);
+      }
+      resize();
+
+      return { scene, camera, renderer, rig, resize };
+    }
+
+    const lobbyPreviews = { p1: null, p2: null };
+
+    function ensureLobbyPreviews() {
+      if (!lobbyPreviews.p1) {
+        lobbyPreviews.p1 = createLobbyPreview('p1PreviewWrap', 0x16A34A, 0xD4FF00, state.p1Hand);
+      }
+      if (!lobbyPreviews.p2) {
+        lobbyPreviews.p2 = createLobbyPreview('p2PreviewWrap', 0x0284C7, 0x38BDF8, state.p2Hand);
+      }
+      lobbyPreviews.p1.resize();
+      lobbyPreviews.p2.resize();
+    }
+
+    // =====================================================================
+    // 5. PHONE MINI 3D RACKET VIEWPORT & QUATERNION GYRO TRACKING
+    // =====================================================================
+    let phone3D = null;
+
+    function ensurePhone3D() {
+      if (phone3D) return;
+      const wrap = $('phone3DWrap');
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x091020);
+      const camera = new THREE.PerspectiveCamera(45, (wrap.clientWidth || 300) / (wrap.clientHeight || 176), 0.1, 20);
+      camera.position.set(0, 0.35, 1.35);
+      camera.lookAt(0, 0.3, 0);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(wrap.clientWidth || 300, wrap.clientHeight || 176, false);
+      wrap.appendChild(renderer.domElement);
+
+      scene.add(new THREE.HemisphereLight(0xFFFFFF, 0x1E293B, 1.3));
+      const d = new THREE.DirectionalLight(0xFFFFFF, 1.0);
+      d.position.set(1, 2, 2);
+      scene.add(d);
+
+      const { racket } = buildDetailedRacket(0xD4FF00);
+      const pivot = new THREE.Group();
+      pivot.add(racket);
+      scene.add(pivot);
+
+      phone3D = { scene, camera, renderer, pivot };
+    }
+
+    // Quaternion conversion from DeviceOrientationEvent (alpha, beta, gamma)
+    const phoneSensor = {
+      active: false,
+      rawQuat: new THREE.Quaternion(),
+      zeroInvQuat: new THREE.Quaternion(),
+      calibratedQuat: new THREE.Quaternion(),
+      acc: new THREE.Vector3(),
+      rot: new THREE.Vector3(),
+      swingSpeed: 0,
+      sensitivity: 1.0,
+      lastSend: 0
+    };
+
+    const _zee = new THREE.Vector3(0, 0, 1);
+    const _devEuler = new THREE.Euler();
+    const _q0 = new THREE.Quaternion();
+    const _q1 = new THREE.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5)); // -PI/2 around X
+
+    function setQuaternionFromDeviceOrientation(targetQuat, alphaDeg, betaDeg, gammaDeg, screenOrientDeg) {
+      const alpha = THREE.MathUtils.degToRad(alphaDeg || 0);
+      const beta = THREE.MathUtils.degToRad(betaDeg || 0);
+      const gamma = THREE.MathUtils.degToRad(gammaDeg || 0);
+      const orient = THREE.MathUtils.degToRad(screenOrientDeg || 0);
+
+      _devEuler.set(beta, alpha, -gamma, 'YXZ');
+      targetQuat.setFromEuler(_devEuler);
+      targetQuat.multiply(_q1);
+      targetQuat.multiply(_q0.setFromAxisAngle(_zee, -orient));
+    }
+
+    function onPhoneOrientation(e) {
+      if (e.alpha === null && e.beta === null && e.gamma === null) return;
+      const screenOrient = (window.screen && window.screen.orientation && window.screen.orientation.angle) || window.orientation || 0;
+      setQuaternionFromDeviceOrientation(phoneSensor.rawQuat, e.alpha, e.beta, e.gamma, screenOrient);
+      phoneSensor.calibratedQuat.copy(phoneSensor.zeroInvQuat).multiply(phoneSensor.rawQuat);
+
+      if (phone3D) {
+        phone3D.pivot.quaternion.slerp(phoneSensor.calibratedQuat, 0.35);
+        phone3D.renderer.render(phone3D.scene, phone3D.camera);
+      }
+      streamPhoneData();
+    }
+
+    function onPhoneMotion(e) {
+      const a = e.acceleration || e.accelerationIncludingGravity || {};
+      const r = e.rotationRate || {};
+      phoneSensor.acc.set(a.x || 0, a.y || 0, a.z || 0);
+      phoneSensor.rot.set(
+        THREE.MathUtils.degToRad(r.alpha || 0),
+        THREE.MathUtils.degToRad(r.beta || 0),
+        THREE.MathUtils.degToRad(r.gamma || 0)
+      );
+      const speed = (phoneSensor.acc.length() * 0.45 + phoneSensor.rot.length() * 1.65) * phoneSensor.sensitivity;
+      phoneSensor.swingSpeed = THREE.MathUtils.lerp(phoneSensor.swingSpeed, speed, 0.5);
+
+      const pct = Math.min(100, Math.round((phoneSensor.swingSpeed / 16) * 100));
+      $('phonePowerBar').style.width = `${pct}%`;
+      $('phonePowerVal').textContent = `${pct}%`;
+    }
+
+    function streamPhoneData() {
+      const now = performance.now();
+      if (!state.hostConn || !state.hostConn.open || now - phoneSensor.lastSend < 16) return; // ~60Hz
+      phoneSensor.lastSend = now;
+      const q = phoneSensor.calibratedQuat;
+      state.hostConn.send({
+        type: 'sensor',
+        slot: state.phoneSlot,
+        q: [q.x, q.y, q.z, q.w],
+        acc: [phoneSensor.acc.x, phoneSensor.acc.y, phoneSensor.acc.z],
+        rot: [phoneSensor.rot.x, phoneSensor.rot.y, phoneSensor.rot.z],
+        speed: phoneSensor.swingSpeed,
+        sens: phoneSensor.sensitivity
+      });
+    }
+
+    async function enablePhoneSensors() {
+      try {
+        if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+          await DeviceOrientationEvent.requestPermission();
+        }
+        if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+          await DeviceMotionEvent.requestPermission();
+        }
+      } catch (_) {
+        showToast('Sensor permission prompt skipped', 'warn');
+      }
+
+      if (!phoneSensor.active) {
+        window.addEventListener('deviceorientation', onPhoneOrientation, true);
+        window.addEventListener('devicemotion', onPhoneMotion, true);
+        phoneSensor.active = true;
+      }
+
+      try {
+        if ('wakeLock' in navigator) {
+          state.wakeLock = await navigator.wakeLock.request('screen');
+        }
+      } catch (_) {}
+    }
+
+    function calibratePhone() {
+      phoneSensor.zeroInvQuat.copy(phoneSensor.rawQuat).invert();
+      showToast('3D Racket Recentered!', 'success');
+    }
+
+    // =====================================================================
+    // 6. PEERJS WEBRTC HOST & CLIENT
+    // =====================================================================
+    function initHostPeer(customCode) {
+      if (state.hostPeer) {
+        try { state.hostPeer.destroy(); } catch (_) {}
+      }
+      state.phoneConns = { p1: null, p2: null };
+      phoneInput.p1.connected = false;
+      phoneInput.p2.connected = false;
+      updatePhoneSlotUI('p1', false);
+      updatePhoneSlotUI('p2', false);
+
+      state.roomCode = customCode || generateRoomCode();
+      $('roomCodeDisplay').textContent = state.roomCode;
+      $('hudRoomCode').textContent = state.roomCode;
+      $('hostPeerStatus').textContent = 'Connecting...';
+
+      const peer = new window.Peer(`mt3d-${state.roomCode}`, { debug: 1 });
+      state.hostPeer = peer;
+
+      peer.on('open', () => {
+        $('hostPeerStatus').textContent = 'Ready to Pair';
+        $('hostPeerStatus').className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+      });
+
+      peer.on('error', (err) => {
+        if (err.type === 'unavailable-id') {
+          initHostPeer(generateRoomCode());
+        } else {
+          $('hostPeerStatus').textContent = 'PC Mode Ready';
+          showToast('PeerJS signaling busy — PC Mouse 3D mode still works!', 'warn');
+        }
+      });
+
+      peer.on('connection', (conn) => {
+        conn.on('data', (msg) => handleHostMessage(conn, msg));
+        conn.on('close', () => {
+          ['p1', 'p2'].forEach((slot) => {
+            if (state.phoneConns[slot] === conn) {
+              state.phoneConns[slot] = null;
+              phoneInput[slot].connected = false;
+              updatePhoneSlotUI(slot, false);
+              showToast(`${slot.toUpperCase()} Phone disconnected`, 'warn');
             }
           });
         });
+      });
+    }
+
+    function handleHostMessage(conn, msg) {
+      if (!msg || typeof msg !== 'object') return;
+      const slot = msg.slot === 'p2' ? 'p2' : 'p1';
+      const inp = phoneInput[slot];
+
+      if (msg.type === 'hello') {
+        state.phoneConns[slot] = conn;
+        inp.connected = true;
+        if (msg.hand === 'left' || msg.hand === 'right') setHandedness(slot, msg.hand);
+        updatePhoneSlotUI(slot, true);
+        showToast(`${slot.toUpperCase()} 3D Phone Connected!`, 'success');
+        conn.send({ type: 'welcome', slot });
+        return;
       }
 
-      function handlePhoneMessage(conn, msg) {
-        if (!msg || typeof msg !== 'object') return;
-        const slot = msg.slot === 'p2' ? 'p2' : 'p1';
-
-        if (msg.type === 'hello') {
-          state.phoneConns[slot] = conn;
-          if (msg.hand === 'left' || msg.hand === 'right') {
-            setHandedness(slot, msg.hand);
-          }
-          updatePhoneSlotUI(slot, true, msg.hand || 'right');
-          showToast(`${slot.toUpperCase()} Phone connected!`, 'success');
-          conn.send({ type: 'welcome', roomCode: state.roomCode, slot });
-          return;
-        }
-
-        if (msg.type === 'hand') {
-          setHandedness(slot, msg.hand);
-          updatePhoneSlotUI(slot, true, msg.hand);
-          return;
-        }
-
-        if (msg.type === 'orient') {
-          // Live orientation for racket tilt & subtle aim preview
-          const player = slot === 'p1' ? game.p1 : game.p2;
-          if (player) {
-            player.liveTilt = msg.roll || 0;
-            player.liveAim = msg.aim || 0;
-          }
-          pulsePingDot(slot);
-          return;
-        }
-
-        if (msg.type === 'serve') {
-          if (state.inMatch) {
-            handleServeToss(slot);
-          }
-          return;
-        }
-
-        if (msg.type === 'swing') {
-          if (state.inMatch) {
-            handlePlayerSwing(slot, {
-              power: msg.power ?? 0.75,
-              aim: msg.aim ?? 0,
-              shotType: msg.shotType || 'forehand'
-            });
-          }
-        }
+      if (msg.type === 'hand') {
+        setHandedness(slot, msg.hand);
+        return;
       }
 
-      function sendHapticToPhone(slot, kind) {
-        const conn = state.phoneConns[slot];
-        if (conn && conn.open) {
-          conn.send({ type: 'haptic', kind });
-        }
+      if (msg.type === 'serve') {
+        if (state.inMatch) triggerServeToss(slot);
+        return;
       }
 
-      function updatePhoneSlotUI(slot, connected, hand = 'right') {
-        const dot = $(slot === 'p1' ? 'p1PingDot' : 'p2PingDot');
-        const status = $(slot === 'p1' ? 'p1PhoneStatus' : 'p2PhoneStatus');
-        const badge = $(slot === 'p1' ? 'p1PhoneHandBadge' : 'p2PhoneHandBadge');
+      if (msg.type === 'sensor' && Array.isArray(msg.q)) {
+        inp.targetQuat.set(msg.q[0], msg.q[1], msg.q[2], msg.q[3]).normalize();
+        if (Array.isArray(msg.acc)) inp.acc.set(msg.acc[0], msg.acc[1], msg.acc[2]);
+        if (Array.isArray(msg.rot)) inp.rot.set(msg.rot[0], msg.rot[1], msg.rot[2]);
+        inp.swingSpeed = msg.speed || 0;
+        inp.sensitivity = msg.sens || 1.0;
+        inp.packetCount++;
+        inp.lastPacketTime = performance.now();
+      }
+    }
 
-        if (connected) {
-          dot.className = 'relative w-3 h-3 rounded-full bg-emerald-400 ping-dot';
-          status.textContent = 'Phone Connected • Live Gyro';
-          status.className = 'text-xs text-emerald-400 font-semibold';
-          badge.classList.remove('hidden');
-          badge.textContent = hand === 'left' ? 'L-Hand' : 'R-Hand';
-        } else {
-          dot.className = 'relative w-3 h-3 rounded-full bg-slate-600';
-          status.textContent = slot === 'p1' ? 'Waiting (Mouse/Keyboard ready)' : 'Waiting (Enter key ready)';
-          status.className = 'text-xs text-slate-400';
-          badge.classList.add('hidden');
-        }
+    function sendHaptic(slot, force) {
+      const conn = state.phoneConns[slot];
+      if (conn && conn.open) {
+        conn.send({ type: 'haptic', force });
+      }
+    }
+
+    function updatePhoneSlotUI(slot, connected) {
+      const dot = $(slot === 'p1' ? 'p1PingDot' : 'p2PingDot');
+      const status = $(slot === 'p1' ? 'p1PhoneStatus' : 'p2PhoneStatus');
+      if (connected) {
+        dot.className = 'relative w-3 h-3 rounded-full bg-emerald-400 ping-dot';
+        status.textContent = '3D Phone Connected • Live Quaternion';
+        status.className = 'text-[11px] text-emerald-400 font-semibold';
+      } else {
+        dot.className = 'relative w-3 h-3 rounded-full bg-slate-600';
+        status.textContent = slot === 'p1' ? 'Waiting for Phone (Mouse 3D fallback active)' : 'Waiting for P2 Phone';
+        status.className = 'text-[11px] text-slate-400';
+      }
+    }
+
+    function setHandedness(slot, hand) {
+      if (slot === 'p1') {
+        state.p1Hand = hand;
+        $('p1RightBtn').classList.toggle('active', hand === 'right');
+        $('p1LeftBtn').classList.toggle('active', hand === 'left');
+        if (lobbyPreviews.p1) lobbyPreviews.p1.rig.setHand(hand);
+        if (game.p1) game.p1.rig.setHand(hand);
+      } else {
+        state.p2Hand = hand;
+        $('p2RightBtn').classList.toggle('active', hand === 'right');
+        $('p2LeftBtn').classList.toggle('active', hand === 'left');
+        if (lobbyPreviews.p2) lobbyPreviews.p2.rig.setHand(hand);
+        if (game.p2) game.p2.rig.setHand(hand);
+      }
+    }
+
+    async function connectPhoneToHost() {
+      const code = $('phoneRoomInput').value.trim().toUpperCase();
+      if (code.length !== 4) {
+        showToast('Enter the 4-character PC Room Code', 'warn');
+        return;
       }
 
-      function pulsePingDot(slot) {
-        const dot = $(slot === 'p1' ? 'p1PingDot' : 'p2PingDot');
-        if (!dot) return;
-        dot.style.transform = 'scale(1.3)';
-        setTimeout(() => { dot.style.transform = 'scale(1)'; }, 80);
+      await enablePhoneSensors();
+      $('phoneConnBadge').textContent = 'Connecting...';
+
+      if (state.phonePeer) {
+        try { state.phonePeer.destroy(); } catch (_) {}
       }
 
-      function setHandedness(slot, hand) {
-        if (slot === 'p1') {
-          state.p1Hand = hand;
-          $('p1RightBtn').classList.toggle('active', hand === 'right');
-          $('p1LeftBtn').classList.toggle('active', hand === 'left');
-          $('p1HandHint').textContent = hand === 'right' ? 'Right-Handed' : 'Left-Handed';
-          if (game.p1) game.p1.hand = hand;
-        } else {
-          state.p2Hand = hand;
-          $('p2RightBtn').classList.toggle('active', hand === 'right');
-          $('p2LeftBtn').classList.toggle('active', hand === 'left');
-          $('p2HandHint').textContent = hand === 'right' ? 'Right-Handed' : 'Left-Handed';
-          if (game.p2) game.p2.hand = hand;
-        }
-      }
+      const peer = new window.Peer({ debug: 1 });
+      state.phonePeer = peer;
 
-      // ===================================================================
-      // 5. PHONE RACKET CONTROLLER & MOTION SENSORS
-      // ===================================================================
-      const phoneSensor = {
-        active: false,
-        alpha: 0,
-        beta: 0,
-        gamma: 0,
-        zeroAlpha: 0,
-        lastSwingTime: 0,
-        lastOrientSent: 0,
-        sensitivity: 6 // 1 (hardest) to 10 (easiest wrist flick)
-      };
+      peer.on('open', () => {
+        const conn = peer.connect(`mt3d-${code}`, { reliable: false });
+        state.hostConn = conn;
 
-      async function requestWakeLock() {
-        try {
-          if ('wakeLock' in navigator) {
-            state.wakeLock = await navigator.wakeLock.request('screen');
-          }
-        } catch (_) {}
-      }
+        conn.on('open', () => {
+          $('phoneConnBadge').textContent = `Connected (${code})`;
+          $('phoneConnBadge').className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+          $('phoneSetupPanel').classList.add('hidden');
+          $('phoneActivePanel').classList.remove('hidden');
+          $('phoneActiveMeta').textContent = `${state.phoneSlot.toUpperCase()} • ${state.phoneHand === 'left' ? 'Left' : 'Right'} Hand`;
 
-      async function enablePhoneSensors() {
-        try {
-          if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
-            const res = await DeviceMotionEvent.requestPermission();
-            if (res !== 'granted') showToast('Motion sensor permission denied', 'warn');
-          }
-          if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
-            await DeviceOrientationEvent.requestPermission();
-          }
-        } catch (err) {
-          showToast('Sensor permission prompt skipped or unavailable', 'warn');
-        }
-
-        if (!phoneSensor.active) {
-          window.addEventListener('deviceorientation', onDeviceOrientation, true);
-          window.addEventListener('devicemotion', onDeviceMotion, true);
-          phoneSensor.active = true;
-        }
-        requestWakeLock();
-      }
-
-      function normalizeAngleDelta(angle, zero) {
-        let d = angle - zero;
-        while (d > 180) d -= 360;
-        while (d < -180) d += 360;
-        return d;
-      }
-
-      function onDeviceOrientation(e) {
-        if (e.alpha === null && e.beta === null && e.gamma === null) return;
-        phoneSensor.alpha = e.alpha || 0;
-        phoneSensor.beta = e.beta || 0;
-        phoneSensor.gamma = e.gamma || 0;
-
-        // Update live SVG racket visual
-        const roll = Math.max(-55, Math.min(55, phoneSensor.gamma));
-        const pitch = Math.max(-35, Math.min(35, phoneSensor.beta - 45));
-        $('phoneRacketSvg').style.transform = `rotate(${roll}deg) perspective(300px) rotateX(${pitch}deg)`;
-
-        // Throttled orientation stream (~25Hz)
-        const now = performance.now();
-        if (state.hostConn && state.hostConn.open && now - phoneSensor.lastOrientSent > 40) {
-          phoneSensor.lastOrientSent = now;
-          const yawDelta = normalizeAngleDelta(phoneSensor.alpha, phoneSensor.zeroAlpha);
-          const aim = Math.max(-1, Math.min(1, -yawDelta / 45));
-          state.hostConn.send({
-            type: 'orient',
-            slot: state.phoneSlot,
-            roll: roll / 55,
-            aim
-          });
-        }
-      }
-
-      function onDeviceMotion(e) {
-        const now = performance.now();
-        if (now - phoneSensor.lastSwingTime < 320) return; // 320ms cooldown
-
-        const rot = e.rotationRate || {};
-        const acc = e.acceleration || e.accelerationIncludingGravity || {};
-
-        const rAlpha = rot.alpha || 0;
-        const rBeta = rot.beta || 0;
-        const rGamma = rot.gamma || 0;
-        const rotMag = Math.sqrt(rAlpha * rAlpha + rBeta * rBeta + rGamma * rGamma);
-
-        const ax = acc.x || 0;
-        const ay = acc.y || 0;
-        const az = acc.z || 0;
-        const accMag = Math.sqrt(ax * ax + ay * ay + az * az);
-
-        // Safe wrist-flick thresholds scaled by sensitivity slider (1..10)
-        const sensFactor = (11 - phoneSensor.sensitivity) / 5; // ~0.2 to 2.0
-        const rotThreshold = 155 * sensFactor;
-        const accThreshold = 11.5 * sensFactor;
-
-        if (rotMag > rotThreshold || accMag > accThreshold) {
-          phoneSensor.lastSwingTime = now;
-
-          // Compute normalized power (0.45 to 1.0)
-          const normRot = Math.min(1, rotMag / (rotThreshold * 2.4));
-          const normAcc = Math.min(1, accMag / (accThreshold * 2.2));
-          const power = Math.max(0.45, Math.min(1, Math.max(normRot, normAcc)));
-
-          // Classify shot type (mirrored for Left vs. Right hand)
-          const isLeft = state.phoneHand === 'left';
-          const swingDir = (rGamma + rAlpha * 0.5) * (isLeft ? -1 : 1);
-          let shotType = swingDir >= 0 ? 'forehand' : 'backhand';
-
-          // Check Smash (high power + downward pitch) or Lob (upward tilt)
-          if (power > 0.84 && phoneSensor.beta < 25) {
-            shotType = 'smash';
-          } else if (phoneSensor.beta > 68) {
-            shotType = 'lob';
-          }
-
-          const yawDelta = normalizeAngleDelta(phoneSensor.alpha, phoneSensor.zeroAlpha);
-          const aim = Math.max(-1, Math.min(1, -yawDelta / 42));
-
-          triggerPhoneSwing(power, aim, shotType);
-        }
-      }
-
-      function triggerPhoneSwing(power, aim, shotType) {
-        const pct = Math.round(power * 100);
-        $('phonePowerBar').style.width = `${pct}%`;
-        $('phonePowerVal').textContent = `${pct}%`;
-        $('phoneLastShot').textContent = `${shotType.toUpperCase()} • ${pct}%`;
-
-        if (navigator.vibrate) navigator.vibrate(25);
-
-        if (state.hostConn && state.hostConn.open) {
-          state.hostConn.send({
-            type: 'swing',
-            slot: state.phoneSlot,
-            power,
-            aim,
-            shotType
-          });
-        }
-      }
-
-      async function connectPhoneToHost() {
-        const code = $('phoneRoomInput').value.trim().toUpperCase();
-        if (code.length !== 4) {
-          showToast('Enter the 4-character Room Code from your PC', 'warn');
-          return;
-        }
-
-        await enablePhoneSensors();
-
-        $('phoneConnBadge').textContent = 'Connecting...';
-        $('phoneConnBadge').className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40';
-
-        if (state.phonePeer) {
-          try { state.phonePeer.destroy(); } catch (_) {}
-        }
-
-        const peer = new Peer({ debug: 1 });
-        state.phonePeer = peer;
-
-        peer.on('open', () => {
-          const conn = peer.connect(`mt-${code}`, { reliable: true });
-          state.hostConn = conn;
-
-          conn.on('open', () => {
-            $('phoneConnBadge').textContent = `Connected (${code})`;
-            $('phoneConnBadge').className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
-            $('phoneSetupPanel').classList.add('hidden');
-            $('phoneActivePanel').classList.remove('hidden');
-            updatePhoneActiveMeta();
-
-            phoneSensor.zeroAlpha = phoneSensor.alpha;
-            conn.send({
-              type: 'hello',
-              slot: state.phoneSlot,
-              hand: state.phoneHand
-            });
-            showToast('Connected to PC Court!', 'success');
-          });
-
-          conn.on('data', (msg) => {
-            if (msg && msg.type === 'haptic' && navigator.vibrate) {
-              if (msg.kind === 'smash') navigator.vibrate([60, 30, 80]);
-              else navigator.vibrate(45);
-            }
-          });
-
-          conn.on('close', () => {
-            $('phoneConnBadge').textContent = 'Disconnected';
-            $('phoneConnBadge').className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40';
-            $('phoneSetupPanel').classList.remove('hidden');
-            $('phoneActivePanel').classList.add('hidden');
-            showToast('Disconnected from PC Host', 'warn');
-          });
+          ensurePhone3D();
+          calibratePhone();
+          conn.send({ type: 'hello', slot: state.phoneSlot, hand: state.phoneHand });
+          showToast('Connected! Move phone to see 3D arm on PC.', 'success');
         });
 
-        peer.on('error', () => {
-          $('phoneConnBadge').textContent = 'Error';
-          showToast('Could not reach PC Room Code. Check the code and try again.', 'error');
+        conn.on('data', (msg) => {
+          if (msg && msg.type === 'haptic' && navigator.vibrate) {
+            const ms = Math.round(THREE.MathUtils.clamp(25 + (msg.force || 0.5) * 75, 25, 110));
+            navigator.vibrate(ms);
+          }
         });
-      }
 
-      function updatePhoneActiveMeta() {
-        $('phoneActiveMeta').textContent = `${state.phoneSlot.toUpperCase()} • ${state.phoneHand === 'left' ? 'Left' : 'Right'} Hand`;
-      }
+        conn.on('close', () => {
+          $('phoneConnBadge').textContent = 'Disconnected';
+          $('phoneSetupPanel').classList.remove('hidden');
+          $('phoneActivePanel').classList.add('hidden');
+          showToast('Disconnected from PC Host', 'warn');
+        });
+      });
 
-      // ===================================================================
-      // 6. 2.5D PERSPECTIVE TENNIS COURT & GAME ENGINE
-      // ===================================================================
-      const COURT = {
-        halfW: 4.11,   // Singles half-width (meters)
-        halfL: 11.88,  // Baseline distance from net (meters)
-        netH: 0.95,
-        gravity: 16.5  // Snappy arcade-realistic tennis gravity
+      peer.on('error', () => {
+        $('phoneConnBadge').textContent = 'Error';
+        showToast('Could not reach PC Room Code', 'error');
+      });
+    }
+
+    // Update Hz counters once per second
+    setInterval(() => {
+      ['p1', 'p2'].forEach((slot) => {
+        phoneInput[slot].hz = phoneInput[slot].packetCount;
+        phoneInput[slot].packetCount = 0;
+        const badge = $(slot === 'p1' ? 'p1HzBadge' : 'p2HzBadge');
+        if (badge) badge.textContent = `${phoneInput[slot].hz} Hz`;
+      });
+    }, 1000);
+
+    // =====================================================================
+    // 7. FULL 3D STADIUM COURT, BALL PHYSICS & TRUE 3D RACKET COLLISION
+    // =====================================================================
+    const COURT = {
+      halfW: 4.11,
+      halfL: 11.88,
+      netH: 0.96,
+      gravity: 13.8,
+      ballRadius: 0.085 // slightly generous for crisp 3D feel
+    };
+
+    const SCORE_NAMES = ['0', '15', '30', '40'];
+
+    const game = {
+      scene: null,
+      camera: null,
+      renderer: null,
+      p1: null,
+      p2: null,
+      ballMesh: null,
+      ballShadow: null,
+      landingMarker: null,
+      impactParticles: [],
+      swingTrail: null,
+      trailPoints: [],
+      // Physics state
+      phase: 'serve_wait', // 'serve_wait' | 'serve_toss' | 'rally' | 'point_over' | 'match_over'
+      server: 'p1',
+      pts: { p1: 0, p2: 0 },
+      games: { p1: 0, p2: 0 },
+      rallyCount: 0,
+      lastHitter: null,
+      bouncesOnSide: 0,
+      phaseTimer: 0,
+      hitCooldown: 0,
+      ballPos: new THREE.Vector3(),
+      prevBallPos: new THREE.Vector3(),
+      ballVel: new THREE.Vector3(),
+      ballSpin: new THREE.Vector3(),
+      ballActive: false,
+      // Mouse fallback for PC without phone
+      mouseX: 0,
+      mouseY: 0,
+      prevMouseX: 0,
+      prevMouseY: 0,
+      mouseVel: new THREE.Vector2(),
+      keys: {}
+    };
+
+    function createNetTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 64;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, 256, 64);
+      ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+      ctx.lineWidth = 2;
+      for (let x = 0; x < 256; x += 12) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 64); ctx.stroke(); }
+      for (let y = 0; y < 64; y += 12) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(256, y); ctx.stroke(); }
+      const t = new THREE.CanvasTexture(c);
+      t.wrapS = THREE.RepeatWrapping;
+      t.wrapT = THREE.RepeatWrapping;
+      t.repeat.set(8, 1);
+      return t;
+    }
+
+    function init3DStadium() {
+      if (game.renderer) return;
+      const wrap = $('game3DWrap');
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x070E1D);
+      scene.fog = new THREE.FogExp2(0x070E1D, 0.014);
+
+      const camera = new THREE.PerspectiveCamera(48, (wrap.clientWidth || 960) / (wrap.clientHeight || 600), 0.1, 120);
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      wrap.appendChild(renderer.domElement);
+
+      // Stadium Lighting
+      scene.add(new THREE.HemisphereLight(0xDBEAFE, 0x0F172A, 0.85));
+      const sun = new THREE.DirectionalLight(0xFFFFFF, 1.35);
+      sun.position.set(10, 22, 14);
+      sun.castShadow = true;
+      sun.shadow.mapSize.set(2048, 2048);
+      sun.shadow.camera.near = 2;
+      sun.shadow.camera.far = 60;
+      sun.shadow.camera.left = -16;
+      sun.shadow.camera.right = 16;
+      sun.shadow.camera.top = 18;
+      sun.shadow.camera.bottom = -18;
+      scene.add(sun);
+
+      // Green Stadium Apron
+      const apron = new THREE.Mesh(
+        new THREE.PlaneGeometry(36, 48),
+        new THREE.MeshStandardMaterial({ color: 0x065F46, roughness: 0.85 })
+      );
+      apron.rotation.x = -Math.PI / 2;
+      apron.receiveShadow = true;
+      scene.add(apron);
+
+      // Blue Hard Court
+      const courtMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(COURT.halfW * 2, COURT.halfL * 2),
+        new THREE.MeshStandardMaterial({ color: 0x1D4ED8, roughness: 0.72 })
+      );
+      courtMesh.rotation.x = -Math.PI / 2;
+      courtMesh.position.y = 0.005;
+      courtMesh.receiveShadow = true;
+      scene.add(courtMesh);
+
+      // Regulation White Court Lines
+      const lineMat = new THREE.MeshBasicMaterial({ color: 0xFFFFFF });
+      function addLine(w, l, x, z) {
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(w, l), lineMat);
+        m.rotation.x = -Math.PI / 2;
+        m.position.set(x, 0.01, z);
+        scene.add(m);
+      }
+      const lw = 0.07;
+      addLine(COURT.halfW * 2 + lw, lw, 0, COURT.halfL);
+      addLine(COURT.halfW * 2 + lw, lw, 0, -COURT.halfL);
+      addLine(lw, COURT.halfL * 2, COURT.halfW, 0);
+      addLine(lw, COURT.halfL * 2, -COURT.halfW, 0);
+      addLine(COURT.halfW * 2, lw, 0, 6.4);
+      addLine(COURT.halfW * 2, lw, 0, -6.4);
+      addLine(lw, 12.8, 0, 0);
+
+      // Surrounding Stadium Walls
+      const wallMat = new THREE.MeshStandardMaterial({ color: 0x0F172A, roughness: 0.9 });
+      const backWallFar = new THREE.Mesh(new THREE.BoxGeometry(36, 3.2, 0.5), wallMat);
+      backWallFar.position.set(0, 1.6, -21);
+      scene.add(backWallFar);
+      const backWallNear = new THREE.Mesh(new THREE.BoxGeometry(36, 3.2, 0.5), wallMat);
+      backWallNear.position.set(0, 1.6, 21);
+      scene.add(backWallNear);
+
+      // 3D Net + Posts + White Top Tape
+      const netW = COURT.halfW * 2 + 1.2;
+      const netMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(netW, COURT.netH),
+        new THREE.MeshBasicMaterial({ map: createNetTexture(), transparent: true, side: THREE.DoubleSide })
+      );
+      netMesh.position.set(0, COURT.netH / 2, 0);
+      scene.add(netMesh);
+
+      const tape = new THREE.Mesh(new THREE.BoxGeometry(netW, 0.07, 0.04), new THREE.MeshStandardMaterial({ color: 0xFFFFFF }));
+      tape.position.set(0, COURT.netH, 0);
+      scene.add(tape);
+
+      const postMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.6 });
+      [-netW / 2, netW / 2].forEach((px) => {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, COURT.netH + 0.12, 12), postMat);
+        post.position.set(px, (COURT.netH + 0.12) / 2, 0);
+        post.castShadow = true;
+        scene.add(post);
+      });
+
+      // 3D Tennis Ball + Ground Shadow + Landing Marker
+      const ballMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(COURT.ballRadius, 20, 20),
+        new THREE.MeshStandardMaterial({ color: 0xD4FF00, emissive: 0x3F4D00, roughness: 0.45 })
+      );
+      ballMesh.castShadow = true;
+      scene.add(ballMesh);
+
+      const ballShadow = new THREE.Mesh(
+        new THREE.CircleGeometry(0.16, 16),
+        new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.45, depthWrite: false })
+      );
+      ballShadow.rotation.x = -Math.PI / 2;
+      ballShadow.position.y = 0.015;
+      scene.add(ballShadow);
+
+      const landingMarker = new THREE.Mesh(
+        new THREE.RingGeometry(0.18, 0.28, 24),
+        new THREE.MeshBasicMaterial({ color: 0xD4FF00, transparent: true, opacity: 0.65, side: THREE.DoubleSide, depthWrite: false })
+      );
+      landingMarker.rotation.x = -Math.PI / 2;
+      landingMarker.position.y = 0.02;
+      landingMarker.visible = false;
+      scene.add(landingMarker);
+
+      // Players (P1 at +Z facing -Z; P2 at -Z facing +Z)
+      const p1Rig = createPlayerRig({ shirtHex: 0x16A34A, accentHex: 0xD4FF00, hand: state.p1Hand });
+      p1Rig.root.rotation.y = Math.PI; // face toward -Z (the net)
+      scene.add(p1Rig.root);
+
+      const p2Rig = createPlayerRig({ shirtHex: 0x0284C7, accentHex: 0x38BDF8, hand: state.p2Hand });
+      p2Rig.root.rotation.y = 0; // face toward +Z (the net)
+      scene.add(p2Rig.root);
+
+      // Dynamic 3D Swing Trail Line for P1
+      const trailGeo = new THREE.BufferGeometry();
+      const trailPos = new Float32Array(12 * 3);
+      trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPos, 3));
+      const swingTrail = new THREE.Line(trailGeo, new THREE.LineBasicMaterial({ color: 0xD4FF00, transparent: true, opacity: 0.7 }));
+      scene.add(swingTrail);
+
+      game.scene = scene;
+      game.camera = camera;
+      game.renderer = renderer;
+      game.ballMesh = ballMesh;
+      game.ballShadow = ballShadow;
+      game.landingMarker = landingMarker;
+      game.swingTrail = swingTrail;
+
+      game.p1 = {
+        id: 'p1',
+        rig: p1Rig,
+        pos: new THREE.Vector3(0, 0, COURT.halfL - 0.6),
+        stride: 0,
+        prevHeadPos: new THREE.Vector3(),
+        headPos: new THREE.Vector3(),
+        headNormal: new THREE.Vector3(),
+        headVel: new THREE.Vector3(),
+        quat: new THREE.Quaternion()
+      };
+      game.p2 = {
+        id: 'p2',
+        rig: p2Rig,
+        pos: new THREE.Vector3(0, 0, -COURT.halfL + 0.6),
+        stride: 0,
+        prevHeadPos: new THREE.Vector3(),
+        headPos: new THREE.Vector3(),
+        headNormal: new THREE.Vector3(),
+        headVel: new THREE.Vector3(),
+        quat: new THREE.Quaternion(),
+        botSwingPhase: 0
       };
 
-      const SCORE_NAMES = ['0', '15', '30', '40'];
+      resizeGame3D();
+    }
 
-      const game = {
-        canvas: null,
-        ctx: null,
-        width: 0,
-        height: 0,
-        lastTime: 0,
-        // Match state
-        phase: 'serve_wait', // 'serve_wait' | 'serve_toss' | 'rally' | 'point_over' | 'match_over'
-        server: 'p1',
-        pts: { p1: 0, p2: 0 },
-        games: { p1: 0, p2: 0 },
-        rallyCount: 0,
-        lastHitter: null,
-        bouncesOnSide: 0,
-        phaseTimer: 0,
-        // Entities
-        p1: null,
-        p2: null,
-        ball: null,
-        trail: [],
-        keys: {},
-        mouseAim: 0
-      };
+    function resizeGame3D() {
+      if (!game.renderer) return;
+      const wrap = $('game3DWrap');
+      const w = wrap.clientWidth || window.innerWidth;
+      const h = wrap.clientHeight || window.innerHeight - 100;
+      game.camera.aspect = w / h;
+      game.camera.updateProjectionMatrix();
+      game.renderer.setSize(w, h, false);
+    }
 
-      function createPlayer(id, yPos, hand) {
-        return {
-          id,
-          x: 0,
-          y: yPos,
-          hand,
-          swingTimer: 0,
-          swingType: 'forehand',
-          liveTilt: 0,
-          liveAim: 0,
-          botSwingDelay: 0
-        };
+    function spawnImpactBurst(pos) {
+      for (let i = 0; i < 10; i++) {
+        const m = new THREE.Mesh(
+          new THREE.SphereGeometry(0.032, 6, 6),
+          new THREE.MeshBasicMaterial({ color: 0xD4FF00, transparent: true, opacity: 1 })
+        );
+        m.position.copy(pos);
+        const vel = new THREE.Vector3((Math.random() - 0.5) * 6, (Math.random() - 0.2) * 5, (Math.random() - 0.5) * 6);
+        game.scene.add(m);
+        game.impactParticles.push({ mesh: m, vel, life: 0.32 });
       }
+    }
 
-      function resetBallForServe() {
-        const srv = game.server === 'p1' ? game.p1 : game.p2;
-        const sideSign = game.server === 'p1' ? -1 : 1;
-        srv.x = (game.pts.p1 + game.pts.p2) % 2 === 0 ? (sideSign * -1.2) : (sideSign * 1.2);
-        const opp = game.server === 'p1' ? game.p2 : game.p1;
-        opp.x = -srv.x * 0.7;
+    function resetBallForServe() {
+      const isP1 = game.server === 'p1';
+      const srv = isP1 ? game.p1 : game.p2;
+      const opp = isP1 ? game.p2 : game.p1;
+      const even = (game.pts.p1 + game.pts.p2) % 2 === 0;
 
-        game.ball = {
-          x: srv.x + (srv.hand === 'right' ? 0.35 : -0.35) * (game.server === 'p1' ? 1 : -1),
-          y: srv.y + (game.server === 'p1' ? 0.3 : -0.3),
-          z: 1.15,
-          vx: 0,
-          vy: 0,
-          vz: 0,
-          active: false
-        };
-        game.trail = [];
-        game.phase = 'serve_wait';
-        game.rallyCount = 0;
-        game.bouncesOnSide = 0;
-        game.lastHitter = null;
-        $('hudRally').textContent = '0';
+      srv.pos.set((even ? 1.1 : -1.1) * (isP1 ? 1 : -1), 0, isP1 ? COURT.halfL - 0.5 : -COURT.halfL + 0.5);
+      opp.pos.set(-srv.pos.x * 0.7, 0, isP1 ? -COURT.halfL + 0.7 : COURT.halfL - 0.7);
 
-        if (game.server === 'p2' && state.mode === 'bot') {
-          $('servePrompt').textContent = 'Bot is preparing to serve...';
-          game.phaseTimer = 0.85;
-        } else {
-          $('servePrompt').textContent = `${game.server.toUpperCase()} Serve: Press SPACE / Click or Tap SERVE on Phone`;
-        }
+      const handOffset = (srv.rig.hand === 'right' ? 0.38 : -0.38) * (isP1 ? 1 : -1);
+      game.ballPos.set(srv.pos.x + handOffset, 1.15, srv.pos.z + (isP1 ? -0.45 : 0.45));
+      game.prevBallPos.copy(game.ballPos);
+      game.ballVel.set(0, 0, 0);
+      game.ballSpin.set(0, 0, 0);
+      game.ballActive = false;
+      game.phase = 'serve_wait';
+      game.rallyCount = 0;
+      game.bouncesOnSide = 0;
+      game.lastHitter = null;
+      game.landingMarker.visible = false;
+      $('hudRally').textContent = '0';
+
+      if (!isP1 && state.mode === 'bot') {
+        $('servePrompt').textContent = 'Bot is preparing to serve...';
+        game.phaseTimer = 0.9;
+      } else {
+        $('servePrompt').textContent = `${game.server.toUpperCase()} Serve: Press SPACE or Tap SERVE on Phone, then SWING!`;
       }
+    }
 
-      function startMatch() {
-        state.inMatch = true;
-        showScreen('screen-game');
-        $('matchOverModal').classList.add('hidden');
-        $('labelP2').textContent = state.mode === 'bot' ? `BOT (${state.difficulty.toUpperCase()})` : 'P2';
+    function triggerServeToss(slot) {
+      if (game.phase !== 'serve_wait' || game.server !== slot) return;
+      game.phase = 'serve_toss';
+      game.ballVel.set(0, 6.2, 0);
+      game.ballActive = true;
+      SoundFX.toss();
+      $('servePrompt').textContent = 'SWING YOUR 3D RACKET TO HIT THE BALL!';
+    }
 
+    function startMatch() {
+      state.inMatch = true;
+      showScreen('screen-game');
+      $('matchOverModal').classList.add('hidden');
+      $('labelP2').textContent = state.mode === 'bot' ? `BOT (${state.difficulty.toUpperCase()})` : 'P2';
+
+      init3DStadium();
+      game.p1.rig.setHand(state.p1Hand);
+      game.p2.rig.setHand(state.p2Hand);
+
+      game.pts = { p1: 0, p2: 0 };
+      game.games = { p1: 0, p2: 0 };
+      game.server = 'p1';
+      updateScoreboardUI();
+      resetBallForServe();
+      resizeGame3D();
+    }
+
+    let calloutTimer = null;
+    function showCallout(title, sub) {
+      const el = $('calloutBanner');
+      $('calloutText').textContent = title;
+      $('calloutSub').textContent = sub || '';
+      el.style.opacity = '1';
+      el.style.transform = 'scale(1)';
+      clearTimeout(calloutTimer);
+      calloutTimer = setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'scale(0.9)';
+      }, 950);
+    }
+
+    function updateScoreboardUI() {
+      const p1 = game.pts.p1, p2 = game.pts.p2;
+      let t1 = SCORE_NAMES[Math.min(3, p1)], t2 = SCORE_NAMES[Math.min(3, p2)];
+      if (p1 >= 3 && p2 >= 3) {
+        if (p1 === p2) { t1 = '40'; t2 = '40'; }
+        else if (p1 > p2) { t1 = 'AD'; t2 = '40'; }
+        else { t1 = '40'; t2 = 'AD'; }
+      }
+      $('ptsP1').textContent = t1;
+      $('ptsP2').textContent = t2;
+      $('gamesP1').textContent = String(game.games.p1);
+      $('gamesP2').textContent = String(game.games.p2);
+      $('serveDotP1').className = `w-2 h-2 rounded-full ${game.server === 'p1' ? 'bg-[#D4FF00]' : 'bg-transparent'}`;
+      $('serveDotP2').className = `w-2 h-2 rounded-full ${game.server === 'p2' ? 'bg-sky-400' : 'bg-transparent'}`;
+    }
+
+    function awardPoint(winner, reason) {
+      if (game.phase === 'point_over' || game.phase === 'match_over') return;
+      game.phase = 'point_over';
+      game.phaseTimer = 1.6;
+      SoundFX.point(winner === 'p1');
+      showCallout(reason, `${winner.toUpperCase()} POINT`);
+
+      const loser = winner === 'p1' ? 'p2' : 'p1';
+      game.pts[winner]++;
+      if (game.pts[winner] >= 4 && game.pts[winner] - game.pts[loser] >= 2) {
+        game.games[winner]++;
         game.pts = { p1: 0, p2: 0 };
-        game.games = { p1: 0, p2: 0 };
-        game.server = 'p1';
-        game.p1 = createPlayer('p1', -COURT.halfL + 0.6, state.p1Hand);
-        game.p2 = createPlayer('p2', COURT.halfL - 0.6, state.p2Hand);
-
-        resizeCanvas();
-        updateScoreboardUI();
-        resetBallForServe();
-      }
-
-      function handleServeToss(slot) {
-        if (game.phase !== 'serve_wait' || game.server !== slot) return;
-        game.phase = 'serve_toss';
-        game.ball.vz = 7.4;
-        game.ball.active = true;
-        SoundFX.toss();
-        $('servePrompt').textContent = 'SWING NOW to hit the serve!';
-      }
-
-      function handlePlayerSwing(slot, opts) {
-        const player = slot === 'p1' ? game.p1 : game.p2;
-        if (!player) return;
-
-        // Trigger swing animation immediately
-        player.swingTimer = 0.28;
-        player.swingType = opts.shotType || 'forehand';
-
-        // If waiting to serve and user swings, auto-toss first
-        if (game.phase === 'serve_wait' && game.server === slot) {
-          handleServeToss(slot);
-          return;
-        }
-
-        // Check if ball is in strike window
-        if (game.phase === 'serve_toss' && game.server === slot) {
-          if (game.ball.z > 1.0 && game.ball.z < 3.4) {
-            executeBallHit(slot, opts, true);
-          }
-          return;
-        }
-
-        if (game.phase === 'rally') {
-          // Can only hit if ball wasn't just hit by the same player
-          if (game.lastHitter === slot) return;
-          const dx = game.ball.x - player.x;
-          const dy = game.ball.y - player.y;
-          const dist = Math.hypot(dx, dy);
-
-          if (dist < 2.65 && game.ball.z < 3.1) {
-            executeBallHit(slot, opts, false);
-          }
+        game.server = game.server === 'p1' ? 'p2' : 'p1';
+        if (game.games[winner] >= 2) {
+          game.phase = 'match_over';
+          $('winnerTitle').textContent = winner === 'p1' ? 'PLAYER 1 WINS!' : (state.mode === 'bot' ? 'BOT WINS!' : 'PLAYER 2 WINS!');
+          $('winnerSummary').textContent = `Final Games: ${game.games.p1} - ${game.games.p2}`;
+          $('matchOverModal').classList.remove('hidden');
         }
       }
+      updateScoreboardUI();
+    }
 
-      function executeBallHit(slot, opts, isServe) {
-        const dirY = slot === 'p1' ? 1 : -1;
-        const power = Math.max(0.45, Math.min(1, opts.power || 0.75));
-        const aim = Math.max(-1, Math.min(1, opts.aim || 0));
-        const shotType = opts.shotType || 'forehand';
+    // =====================================================================
+    // 8. TRUE 3D PHYSICAL BALL-TO-RACKET COLLISION (4 SUBSTEPS / FRAME)
+    // =====================================================================
+    const _tmpVec = new THREE.Vector3();
+    const _normalPt = new THREE.Vector3();
+    const _relPos = new THREE.Vector3();
+    const _toBall = new THREE.Vector3();
+    const _magnus = new THREE.Vector3();
 
-        // Target coordinates on opponent's side
-        const targetX = aim * (COURT.halfW - 0.35);
-        const depth = shotType === 'lob' ? 10.6 : (isServe ? 5.8 : 7.0 + power * 4.1);
-        const targetY = dirY * depth;
+    function updateRacketWorldTransform(player, subDt) {
+      player.rig.root.position.copy(player.pos);
+      player.rig.root.updateMatrixWorld(true);
 
-        // Flight time based on power & shot type
-        let flightTime = shotType === 'lob' ? 1.45 : (shotType === 'smash' ? 0.62 : (1.12 - power * 0.38));
-        if (isServe) flightTime = 0.78 - power * 0.16;
+      player.prevHeadPos.copy(player.headPos);
+      player.rig.headCenter.getWorldPosition(player.headPos);
+      player.rig.headNormalPt.getWorldPosition(_normalPt);
+      player.headNormal.copy(_normalPt).sub(player.headPos).normalize();
 
-        game.ball.vx = (targetX - game.ball.x) / flightTime;
-        game.ball.vy = (targetY - game.ball.y) / flightTime;
-        game.ball.vz = (0 - game.ball.z + 0.5 * COURT.gravity * flightTime * flightTime) / flightTime;
+      if (subDt > 0) {
+        player.headVel.copy(player.headPos).sub(player.prevHeadPos).divideScalar(subDt);
+      }
+    }
 
-        game.phase = 'rally';
-        game.lastHitter = slot;
-        game.bouncesOnSide = 0;
-        game.rallyCount++;
-        $('hudRally').textContent = String(game.rallyCount);
-        $('servePrompt').textContent = '';
+    function checkPhysicalRacketCollision(player) {
+      if (game.hitCooldown > 0) return false;
+      if (game.phase === 'rally' && game.lastHitter === player.id) return false;
+      if (game.phase === 'serve_toss' && game.server !== player.id) return false;
 
-        // Speed readout in km/h
-        const speedMs = Math.hypot(game.ball.vx, game.ball.vy, game.ball.vz);
-        const kmh = Math.round(speedMs * 4.4);
-        $('hudSpeed').textContent = `${kmh} km/h`;
+      // Distance from ball center to 3D racket head center
+      _toBall.copy(game.ballPos).sub(player.headPos);
+      const distSq = _toBall.lengthSq();
+      // Broad phase check (racket ellipse radius ~0.25 + ball radius + fast sweep margin)
+      if (distSq > 0.55 * 0.55) return false;
 
-        // Audio & Haptics
-        if (shotType === 'smash') {
-          SoundFX.smash();
-          sendHapticToPhone(slot, 'smash');
-        } else {
-          SoundFX.hit(power);
-          sendHapticToPhone(slot, 'hit');
-        }
+      // Signed distance to string-bed plane along racket face normal
+      const planeDist = _toBall.dot(player.headNormal);
+      const prevPlaneDist = _relPos.copy(game.prevBallPos).sub(player.headPos).dot(player.headNormal);
 
-        const label = isServe ? 'SERVE!' : `${shotType.toUpperCase()}!`;
-        showCallout(label, `${kmh} km/h`);
+      // True physical contact: ball sphere touches or sweeps across the string-bed plane
+      const crossedPlane = (planeDist * prevPlaneDist <= 0);
+      const touchingPlane = Math.abs(planeDist) <= (COURT.ballRadius + 0.14);
+      if (!crossedPlane && !touchingPlane) return false;
+
+      // Project onto racket plane to ensure contact is within the oval string bed
+      const radialSq = Math.max(0, distSq - planeDist * planeDist);
+      if (radialSq > 0.34 * 0.34) return false;
+
+      // PHYSICAL IMPACT DETECTED!
+      const isP1 = player.id === 'p1';
+      const forwardZ = isP1 ? -1 : 1;
+
+      // Ensure face normal points generally toward the opponent's court
+      const hitNormal = player.headNormal.clone();
+      if (hitNormal.z * forwardZ < 0) hitNormal.negate();
+
+      // Combine racket 3D face normal + actual 3D racket head linear velocity
+      const swingSpeed = player.headVel.length();
+      const power = THREE.MathUtils.clamp(0.45 + swingSpeed * 0.08, 0.45, 1.0);
+
+      // Compute realistic 3D launch velocity guided by physical racket angle
+      const baseSpeed = 12.5 + power * 10.5;
+      const launchDir = hitNormal.clone().multiplyScalar(0.65);
+      if (swingSpeed > 0.5) {
+        launchDir.addScaledVector(player.headVel.clone().normalize(), 0.35);
+      }
+      // Gentle court-playability assist on Z & Y so physical swings arc cleanly over the net
+      launchDir.z = THREE.MathUtils.clamp(launchDir.z, isP1 ? -1.0 : 0.55, isP1 ? -0.55 : 1.0);
+      launchDir.y = THREE.MathUtils.clamp(launchDir.y + 0.24, 0.14, 0.72);
+      launchDir.x = THREE.MathUtils.clamp(launchDir.x, -0.62, 0.62);
+      launchDir.normalize();
+
+      game.ballVel.copy(launchDir).multiplyScalar(baseSpeed);
+
+      // Tangential brush -> topspin / slice (Magnus effect)
+      const verticalBrush = player.headVel.y;
+      game.ballSpin.set(THREE.MathUtils.clamp(verticalBrush * 1.4, -14, 14), 0, 0);
+
+      // Push ball slightly out of string bed to avoid double-trigger
+      game.ballPos.addScaledVector(hitNormal, 0.12);
+      game.hitCooldown = 0.22;
+      game.phase = 'rally';
+      game.lastHitter = player.id;
+      game.bouncesOnSide = 0;
+      game.rallyCount++;
+      $('hudRally').textContent = String(game.rallyCount);
+      $('servePrompt').textContent = '';
+
+      // Classify shot type from 3D contact geometry
+      const kmh = Math.round(game.ballVel.length() * 4.5);
+      $('hudSpeed').textContent = `${kmh} km/h`;
+      const isRight = player.rig.hand === 'right';
+      const sideX = (game.ballPos.x - player.pos.x) * (isP1 ? 1 : -1) * (isRight ? 1 : -1);
+      let shotLabel = sideX >= 0 ? 'FOREHAND!' : 'BACKHAND!';
+      if (game.ballPos.y > 2.0 && power > 0.75) shotLabel = 'SMASH!';
+      else if (launchDir.y > 0.52) shotLabel = 'LOB!';
+      else if (verticalBrush < -1.5) shotLabel = 'SLICE!';
+
+      spawnImpactBurst(game.ballPos);
+      SoundFX.stringThwack(power);
+      sendHaptic(player.id, power);
+      showCallout(shotLabel, `${kmh} km/h`);
+      return true;
+    }
+
+    function stepPhysics(dt) {
+      if (!state.inMatch) return;
+
+      if (game.hitCooldown > 0) game.hitCooldown -= dt;
+
+      if (game.phase === 'point_over') {
+        game.phaseTimer -= dt;
+        if (game.phaseTimer <= 0) resetBallForServe();
+        return;
+      }
+      if (game.phase === 'match_over') return;
+
+      // Bot Serve automation
+      if (game.phase === 'serve_wait' && game.server === 'p2' && state.mode === 'bot') {
+        game.phaseTimer -= dt;
+        if (game.phaseTimer <= 0) triggerServeToss('p2');
       }
 
-      function awardPoint(winner, reason) {
-        if (game.phase === 'point_over' || game.phase === 'match_over') return;
-        game.phase = 'point_over';
-        game.phaseTimer = 1.65;
+      // Smart automatic footwork + optional WASD fine positioning
+      updateFootwork(game.p1, dt, true);
+      updateFootwork(game.p2, dt, false);
 
-        const loser = winner === 'p1' ? 'p2' : 'p1';
-        SoundFX.point(winner === 'p1');
-        showCallout(reason, `${winner.toUpperCase()} POINT`);
-
-        // Real tennis scoring (0, 15, 30, 40, Deuce, Ad)
-        game.pts[winner]++;
-        if (game.pts[winner] >= 4 && game.pts[winner] - game.pts[loser] >= 2) {
-          game.games[winner]++;
-          game.pts = { p1: 0, p2: 0 };
-          game.server = game.server === 'p1' ? 'p2' : 'p1';
-
-          if (game.games[winner] >= 2) {
-            game.phase = 'match_over';
-            $('winnerTitle').textContent = winner === 'p1' ? 'PLAYER 1 WINS!' : (state.mode === 'bot' ? 'BOT WINS!' : 'PLAYER 2 WINS!');
-            $('winnerSummary').textContent = `Final Games: ${game.games.p1} - ${game.games.p2}`;
-            $('matchOverModal').classList.remove('hidden');
-          }
-        }
-        updateScoreboardUI();
+      // Update P1 3D arm orientation (Phone Quaternion OR Mouse 3D fallback)
+      if (phoneInput.p1.connected) {
+        phoneInput.p1.quat.slerp(phoneInput.p1.targetQuat, Math.min(1, dt * 22));
+        applyBiomechanicsToRig(game.p1.rig, phoneInput.p1.quat, phoneInput.p1.swingSpeed, game.p1.stride);
+      } else {
+        // Mouse-driven 3D arm fallback
+        const mYaw = -game.mouseX * 1.15;
+        const mPitch = game.mouseY * 0.85;
+        const mRoll = -game.mouseX * 0.45;
+        game.p1.quat.setFromEuler(new THREE.Euler(mPitch, mYaw, mRoll, 'YXZ'));
+        applyBiomechanicsToRig(game.p1.rig, game.p1.quat, game.mouseVel.length() * 14, game.p1.stride);
       }
 
-      function updateScoreboardUI() {
-        const p1 = game.pts.p1;
-        const p2 = game.pts.p2;
-        let t1 = SCORE_NAMES[Math.min(3, p1)];
-        let t2 = SCORE_NAMES[Math.min(3, p2)];
-        if (p1 >= 3 && p2 >= 3) {
-          if (p1 === p2) { t1 = '40'; t2 = '40'; }
-          else if (p1 > p2) { t1 = 'AD'; t2 = '40'; }
-          else { t1 = '40'; t2 = 'AD'; }
-        }
-        $('ptsP1').textContent = t1;
-        $('ptsP2').textContent = t2;
-        $('gamesP1').textContent = String(game.games.p1);
-        $('gamesP2').textContent = String(game.games.p2);
-        $('serveDotP1').className = `w-2 h-2 rounded-full ${game.server === 'p1' ? 'bg-[#D4FF00]' : 'bg-transparent'}`;
-        $('serveDotP2').className = `w-2 h-2 rounded-full ${game.server === 'p2' ? 'bg-sky-400' : 'bg-transparent'}`;
+      // Update P2 3D arm (Phone P2 OR 3D Bot AI)
+      if (state.mode === 'pvp' && phoneInput.p2.connected) {
+        phoneInput.p2.quat.slerp(phoneInput.p2.targetQuat, Math.min(1, dt * 22));
+        applyBiomechanicsToRig(game.p2.rig, phoneInput.p2.quat, phoneInput.p2.swingSpeed, game.p2.stride);
+      } else {
+        updateBotArm(dt);
       }
 
-      let calloutTimeout = null;
-      function showCallout(title, sub) {
-        const el = $('calloutBanner');
-        $('calloutText').textContent = title;
-        $('calloutSub').textContent = sub || '';
-        el.style.opacity = '1';
-        el.style.transform = 'scale(1)';
-        clearTimeout(calloutTimeout);
-        calloutTimeout = setTimeout(() => {
-          el.style.opacity = '0';
-          el.style.transform = 'scale(0.9)';
-        }, 950);
-      }
+      // 4 Physics Substeps for continuous 3D ball-to-racket collision
+      const SUBSTEPS = 4;
+      const subDt = dt / SUBSTEPS;
 
-      // ===================================================================
-      // 7. PHYSICS UPDATE & BOT AI
-      // ===================================================================
-      function updateGame(dt) {
-        if (!state.inMatch || !game.p1 || !game.p2) return;
+      for (let s = 0; s < SUBSTEPS; s++) {
+        updateRacketWorldTransform(game.p1, subDt);
+        updateRacketWorldTransform(game.p2, subDt);
 
-        // Decay swing animations
-        if (game.p1.swingTimer > 0) game.p1.swingTimer = Math.max(0, game.p1.swingTimer - dt);
-        if (game.p2.swingTimer > 0) game.p2.swingTimer = Math.max(0, game.p2.swingTimer - dt);
+        if (game.ballActive) {
+          game.prevBallPos.copy(game.ballPos);
 
-        // Point-over pause
-        if (game.phase === 'point_over') {
-          game.phaseTimer -= dt;
-          if (game.phaseTimer <= 0) resetBallForServe();
-          return;
-        }
-        if (game.phase === 'match_over') return;
+          // Gravity + Magnus spin curve
+          _magnus.crossVectors(game.ballSpin, game.ballVel).multiplyScalar(0.015);
+          game.ballVel.y -= COURT.gravity * subDt;
+          game.ballVel.addScaledVector(_magnus, subDt);
+          game.ballPos.addScaledVector(game.ballVel, subDt);
 
-        // Bot Serve automation
-        if (game.phase === 'serve_wait' && game.server === 'p2' && state.mode === 'bot') {
-          game.phaseTimer -= dt;
-          if (game.phaseTimer <= 0) {
-            handleServeToss('p2');
-          }
-          return;
-        }
-        if (game.phase === 'serve_toss' && game.server === 'p2' && state.mode === 'bot') {
-          if (game.ball.vz < 0 && game.ball.z < 2.2) {
-            handlePlayerSwing('p2', { power: 0.72, aim: (Math.random() - 0.5) * 1.4, shotType: 'forehand' });
-          }
-        }
+          // Check physical 3D collision with P1 & P2 rackets
+          checkPhysicalRacketCollision(game.p1);
+          checkPhysicalRacketCollision(game.p2);
 
-        // Update Ball Physics
-        if (game.ball.active) {
-          const prevY = game.ball.y;
-          game.ball.x += game.ball.vx * dt;
-          game.ball.y += game.ball.vy * dt;
-          game.ball.z += game.ball.vz * dt;
-          game.ball.vz -= COURT.gravity * dt;
-
-          // Record trail
-          game.trail.push({ x: game.ball.x, y: game.ball.y, z: game.ball.z });
-          if (game.trail.length > 14) game.trail.shift();
-
-          // Net collision check (crossing y = 0)
-          if ((prevY < 0 && game.ball.y >= 0) || (prevY > 0 && game.ball.y <= 0)) {
-            if (game.ball.z < COURT.netH) {
-              SoundFX.net();
+          // Net collision (crossing z = 0)
+          if ((game.prevBallPos.z > 0 && game.ballPos.z <= 0) || (game.prevBallPos.z < 0 && game.ballPos.z >= 0)) {
+            if (game.ballPos.y < COURT.netH + COURT.ballRadius) {
+              SoundFX.netThud();
               const winner = game.lastHitter === 'p1' ? 'p2' : 'p1';
               awardPoint(winner, 'NET!');
               return;
             }
           }
 
-          // Ground bounce check
-          if (game.ball.z <= 0) {
-            game.ball.z = 0;
+          // Court ground bounce
+          if (game.ballPos.y <= COURT.ballRadius) {
+            game.ballPos.y = COURT.ballRadius;
             if (game.phase === 'serve_toss') {
-              // Missed serve toss — reset
               resetBallForServe();
               return;
             }
-
             SoundFX.bounce();
-            game.ball.vz = Math.abs(game.ball.vz) * 0.72;
-            game.ball.vx *= 0.88;
-            game.ball.vy *= 0.88;
+            game.ballVel.y = Math.abs(game.ballVel.y) * 0.72;
+            game.ballVel.x *= 0.88;
+            game.ballVel.z *= 0.88;
+            game.ballSpin.multiplyScalar(0.6);
             game.bouncesOnSide++;
 
-            // Check Out of Bounds on 1st bounce
             if (game.bouncesOnSide === 1) {
-              const inX = Math.abs(game.ball.x) <= COURT.halfW + 0.15;
-              const inY = Math.abs(game.ball.y) <= COURT.halfL + 0.15;
-              if (!inX || !inY) {
+              const inX = Math.abs(game.ballPos.x) <= COURT.halfW + 0.15;
+              const inZ = Math.abs(game.ballPos.z) <= COURT.halfL + 0.15;
+              if (!inX || !inZ) {
                 const winner = game.lastHitter === 'p1' ? 'p2' : 'p1';
                 awardPoint(winner, 'OUT!');
                 return;
               }
             } else if (game.bouncesOnSide >= 2) {
-              // Double bounce -> point to last hitter
               const winner = game.lastHitter || 'p1';
               awardPoint(winner, game.rallyCount === 1 ? 'ACE!' : 'WINNER!');
               return;
             }
           }
         }
+      }
 
-        // Wii-Sports-style Auto-Run Positioning + Optional Keyboard Nudge
-        updatePlayerPosition(game.p1, dt, -1);
-        updatePlayerPosition(game.p2, dt, 1);
+      // Update visuals: ball, shadow, landing marker, swing trail, particles
+      game.ballMesh.position.copy(game.ballPos);
+      game.ballShadow.position.set(game.ballPos.x, 0.015, game.ballPos.z);
+      const shScale = THREE.MathUtils.clamp(1.15 - game.ballPos.y * 0.12, 0.35, 1.15);
+      game.ballShadow.scale.set(shScale, shScale, 1);
 
-        // Bot AI Swing Logic
-        if (state.mode === 'bot' && game.phase === 'rally' && game.lastHitter === 'p1') {
-          const dist = Math.hypot(game.ball.x - game.p2.x, game.ball.y - game.p2.y);
-          if (dist < 1.85 && game.ball.y > 4.5 && game.ball.z < 2.6) {
-            const diffCfg = {
-              easy: { accuracy: 0.55, power: 0.58, missChance: 0.18 },
-              pro: { accuracy: 0.82, power: 0.76, missChance: 0.06 },
-              champion: { accuracy: 0.95, power: 0.9, missChance: 0.01 }
-            }[state.difficulty];
+      // Landing marker preview when ball is moving toward P1
+      if (game.ballActive && game.ballVel.z > 0.5 && game.ballPos.y > 0.2) {
+        const disc = game.ballVel.y * game.ballVel.y + 2 * COURT.gravity * game.ballPos.y;
+        const tLand = (game.ballVel.y + Math.sqrt(Math.max(0, disc))) / COURT.gravity;
+        game.landingMarker.position.set(
+          game.ballPos.x + game.ballVel.x * tLand,
+          0.02,
+          game.ballPos.z + game.ballVel.z * tLand
+        );
+        game.landingMarker.visible = true;
+      } else {
+        game.landingMarker.visible = false;
+      }
 
-            if (Math.random() > diffCfg.missChance) {
-              const aim = (Math.random() - 0.5) * 1.7 * diffCfg.accuracy;
-              const shot = game.ball.z > 2.0 ? 'smash' : (game.ball.x < game.p2.x ? 'backhand' : 'forehand');
-              handlePlayerSwing('p2', { power: diffCfg.power, aim, shotType: shot });
-            }
-          }
+      // Dynamic 3D Swing Trail behind P1 racket
+      game.trailPoints.push(game.p1.headPos.clone());
+      if (game.trailPoints.length > 12) game.trailPoints.shift();
+      const attr = game.swingTrail.geometry.attributes.position;
+      for (let i = 0; i < 12; i++) {
+        const pt = game.trailPoints[Math.min(i, game.trailPoints.length - 1)] || game.p1.headPos;
+        attr.setXYZ(i, pt.x, pt.y, pt.z);
+      }
+      attr.needsUpdate = true;
+      game.swingTrail.material.opacity = THREE.MathUtils.clamp(game.p1.headVel.length() / 10, 0.08, 0.8);
+
+      // Impact particles
+      for (let i = game.impactParticles.length - 1; i >= 0; i--) {
+        const p = game.impactParticles[i];
+        p.life -= dt;
+        p.mesh.position.addScaledVector(p.vel, dt);
+        p.mesh.material.opacity = Math.max(0, p.life / 0.32);
+        if (p.life <= 0) {
+          game.scene.remove(p.mesh);
+          game.impactParticles.splice(i, 1);
         }
       }
 
-      function updatePlayerPosition(player, dt, sideSign) {
-        const isIncoming = game.phase === 'rally' && ((sideSign === -1 && game.ball.vy < 0) || (sideSign === 1 && game.ball.vy > 0));
-        const speed = (player.id === 'p2' && state.mode === 'bot')
-          ? ({ easy: 4.5, pro: 6.4, champion: 8.2 }[state.difficulty])
-          : 7.2;
+      // Smooth Camera Update
+      if (state.camMode === 'behind') {
+        game.camera.position.lerp(new THREE.Vector3(game.p1.pos.x * 0.45, 3.35, COURT.halfL + 4.9), Math.min(1, dt * 5));
+        game.camera.lookAt(game.p1.pos.x * 0.25, 1.15, -2.5);
+      } else {
+        game.camera.position.lerp(new THREE.Vector3(0, 7.6, COURT.halfL + 7.2), Math.min(1, dt * 4));
+        game.camera.lookAt(0, 0.5, 0);
+      }
+    }
 
-        let targetX = isIncoming ? game.ball.x : 0;
-        targetX = Math.max(-COURT.halfW - 0.8, Math.min(COURT.halfW + 0.8, targetX));
+    function updateFootwork(player, dt, isP1) {
+      const incoming = game.phase === 'rally' && (isP1 ? game.ballVel.z > 0 : game.ballVel.z < 0);
+      const speed = (!isP1 && state.mode === 'bot')
+        ? ({ easy: 4.2, pro: 6.2, champion: 8.2 }[state.difficulty])
+        : 6.8;
 
-        const diff = targetX - player.x;
-        if (Math.abs(diff) > 0.05) {
-          player.x += Math.sign(diff) * Math.min(Math.abs(diff), speed * dt);
-        }
+      const handOffset = (player.rig.hand === 'right' ? -0.45 : 0.45) * (isP1 ? 1 : -1);
+      let targetX = incoming ? THREE.MathUtils.clamp(game.ballPos.x + handOffset, -COURT.halfW - 0.6, COURT.halfW + 0.6) : 0;
+      let targetZ = isP1 ? COURT.halfL - 0.6 : -COURT.halfL + 0.6;
 
-        // Manual keyboard nudge
-        if (player.id === 'p1') {
-          if (game.keys['KeyA'] || game.keys['ArrowLeft']) player.x -= 4.5 * dt;
-          if (game.keys['KeyD'] || game.keys['ArrowRight']) player.x += 4.5 * dt;
-        } else if (state.mode === 'pvp') {
-          if (game.keys['KeyJ']) player.x -= 4.5 * dt;
-          if (game.keys['KeyL']) player.x += 4.5 * dt;
-        }
-        player.x = Math.max(-COURT.halfW - 1.1, Math.min(COURT.halfW + 1.1, player.x));
+      if (incoming) {
+        const ballZ = THREE.MathUtils.clamp(game.ballPos.z, isP1 ? 3.5 : -COURT.halfL - 0.5, isP1 ? COURT.halfL + 0.5 : -3.5);
+        targetZ = THREE.MathUtils.lerp(targetZ, ballZ + (isP1 ? 0.55 : -0.55), 0.35);
       }
 
-      // ===================================================================
-      // 8. 2.5D PERSPECTIVE PROJECTION & RENDERING
-      // ===================================================================
-      function project(x, y, z) {
-        // Camera positioned behind P1 looking toward P2
-        const camY = -20.5;
-        const camZ = 8.4;
-        const depth = Math.max(1.5, y - camY);
-        const fov = Math.min(game.width, game.height * 1.45) * 0.92;
-        const scale = fov / depth;
-        const sx = game.width * 0.5 + x * scale;
-        const sy = game.height * 0.34 + (camZ - z) * scale * 0.72;
-        return { sx, sy, scale };
+      const dx = targetX - player.pos.x;
+      const dz = targetZ - player.pos.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist > 0.06) {
+        const step = Math.min(dist, speed * dt);
+        player.pos.x += (dx / dist) * step;
+        player.pos.z += (dz / dist) * step;
+        player.stride += step * 5.5;
       }
 
-      function renderCourt() {
-        const ctx = game.ctx;
-        if (!ctx) return;
-
-        // Stadium Apron Background
-        const bgGrad = ctx.createLinearGradient(0, 0, 0, game.height);
-        bgGrad.addColorStop(0, '#091124');
-        bgGrad.addColorStop(0.35, '#0F2942');
-        bgGrad.addColorStop(1, '#064E3B');
-        ctx.fillStyle = bgGrad;
-        ctx.fillRect(0, 0, game.width, game.height);
-
-        // Court Surface Polygon (US-Open Blue)
-        const cFL = project(-COURT.halfW, COURT.halfL, 0);
-        const cFR = project(COURT.halfW, COURT.halfL, 0);
-        const cNR = project(COURT.halfW, -COURT.halfL, 0);
-        const cNL = project(-COURT.halfW, -COURT.halfL, 0);
-
-        ctx.beginPath();
-        ctx.moveTo(cFL.sx, cFL.sy);
-        ctx.lineTo(cFR.sx, cFR.sy);
-        ctx.lineTo(cNR.sx, cNR.sy);
-        ctx.lineTo(cNL.sx, cNL.sy);
-        ctx.closePath();
-        const courtGrad = ctx.createLinearGradient(0, cFL.sy, 0, cNL.sy);
-        courtGrad.addColorStop(0, '#1E40AF');
-        courtGrad.addColorStop(1, '#2563EB');
-        ctx.fillStyle = courtGrad;
-        ctx.fill();
-
-        // Crisp White Court Lines
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
-        ctx.lineWidth = 2.5;
-        ctx.stroke();
-
-        // Service Lines & Center Service Line
-        drawCourtLine(-COURT.halfW, 6.4, COURT.halfW, 6.4);
-        drawCourtLine(-COURT.halfW, -6.4, COURT.halfW, -6.4);
-        drawCourtLine(0, -6.4, 0, 6.4);
-        // Center marks
-        drawCourtLine(0, COURT.halfL, 0, COURT.halfL - 0.4);
-        drawCourtLine(0, -COURT.halfL, 0, -COURT.halfL + 0.4);
-
-        // Draw Far Player (P2 / Bot)
-        drawPlayer(game.p2, '#38BDF8', '#0284C7');
-
-        // Draw 3D Net with Shadow
-        drawNet();
-
-        // Draw Ball (with shadow, trail & timing ring)
-        drawBall();
-
-        // Draw Near Player (P1)
-        drawPlayer(game.p1, '#D4FF00', '#16A34A');
+      // Optional WASD / Arrow fine step for P1
+      if (isP1) {
+        if (game.keys['KeyA'] || game.keys['ArrowLeft']) player.pos.x -= 4.2 * dt;
+        if (game.keys['KeyD'] || game.keys['ArrowRight']) player.pos.x += 4.2 * dt;
+        if (game.keys['KeyW'] || game.keys['ArrowUp']) player.pos.z -= 3.5 * dt;
+        if (game.keys['KeyS'] || game.keys['ArrowDown']) player.pos.z += 3.5 * dt;
+        player.pos.x = THREE.MathUtils.clamp(player.pos.x, -COURT.halfW - 1.2, COURT.halfW + 1.2);
+        player.pos.z = THREE.MathUtils.clamp(player.pos.z, 2.5, COURT.halfL + 2.0);
       }
+    }
 
-      function drawCourtLine(x1, y1, x2, y2) {
-        const ctx = game.ctx;
-        const p1 = project(x1, y1, 0);
-        const p2 = project(x2, y2, 0);
-        ctx.beginPath();
-        ctx.moveTo(p1.sx, p1.sy);
-        ctx.lineTo(p2.sx, p2.sy);
-        ctx.stroke();
+    function updateBotArm(dt) {
+      const p2 = game.p2;
+      const dist = p2.pos.distanceTo(game.ballPos);
+      if ((game.phase === 'rally' && game.lastHitter !== 'p2' && dist < 2.2) ||
+          (game.phase === 'serve_toss' && game.server === 'p2' && game.ballVel.y < 0.8)) {
+        p2.botSwingPhase = Math.min(1, p2.botSwingPhase + dt * 7.5);
+      } else {
+        p2.botSwingPhase = Math.max(0, p2.botSwingPhase - dt * 4.5);
       }
+      const swingYaw = (p2.botSwingPhase - 0.35) * 2.1;
+      const swingPitch = -0.15 + Math.sin(p2.botSwingPhase * Math.PI) * 0.45;
+      p2.quat.setFromEuler(new THREE.Euler(swingPitch, swingYaw, 0.15, 'YXZ'));
+      applyBiomechanicsToRig(p2.rig, p2.quat, p2.botSwingPhase * 12, p2.stride);
+    }
 
-      function drawNet() {
-        const ctx = game.ctx;
-        const nL0 = project(-COURT.halfW - 0.5, 0, 0);
-        const nR0 = project(COURT.halfW + 0.5, 0, 0);
-        const nL1 = project(-COURT.halfW - 0.5, 0, COURT.netH);
-        const nR1 = project(COURT.halfW + 0.5, 0, COURT.netH);
+    // =====================================================================
+    // 9. MAIN ANIMATION LOOP (LOBBY 3D PREVIEWS + 3D STADIUM)
+    // =====================================================================
+    let lastTs = 0;
+    function animate(ts) {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, (ts - (lastTs || ts)) / 1000);
+      lastTs = ts;
 
-        // Net shadow
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
-        ctx.beginPath();
-        ctx.moveTo(nL0.sx, nL0.sy);
-        ctx.lineTo(nR0.sx, nR0.sy);
-        ctx.lineTo(nR0.sx, nR0.sy + 12);
-        ctx.lineTo(nL0.sx, nL0.sy + 12);
-        ctx.closePath();
-        ctx.fill();
+      // Decay mouse velocity
+      game.mouseVel.multiplyScalar(0.82);
 
-        // Net mesh
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
-        ctx.beginPath();
-        ctx.moveTo(nL0.sx, nL0.sy);
-        ctx.lineTo(nR0.sx, nR0.sy);
-        ctx.lineTo(nR1.sx, nR1.sy);
-        ctx.lineTo(nL1.sx, nL1.sy);
-        ctx.closePath();
-        ctx.fill();
+      // Render Live 3D Lobby Previews when in Lobby
+      if (!$('screen-lobby').classList.contains('hidden')) {
+        ['p1', 'p2'].forEach((slot) => {
+          const prev = lobbyPreviews[slot];
+          if (!prev) return;
+          if (slot === 'p2' && state.mode !== 'pvp') return;
 
-        // Top white net tape
-        ctx.strokeStyle = '#FFFFFF';
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.moveTo(nL1.sx, nL1.sy);
-        ctx.lineTo(nR1.sx, nR1.sy);
-        ctx.stroke();
-      }
-
-      function drawPlayer(player, accentColor, shirtColor) {
-        if (!player) return;
-        const ctx = game.ctx;
-        const base = project(player.x, player.y, 0);
-        const s = base.scale * 0.042;
-
-        // Ground shadow
-        ctx.fillStyle = 'rgba(0,0,0,0.35)';
-        ctx.beginPath();
-        ctx.ellipse(base.sx, base.sy, 16 * s, 6 * s, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Legs
-        ctx.strokeStyle = '#E2E8F0';
-        ctx.lineWidth = 4.5 * s;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(base.sx - 6 * s, base.sy - 2 * s);
-        ctx.lineTo(base.sx - 5 * s, base.sy - 20 * s);
-        ctx.moveTo(base.sx + 6 * s, base.sy - 2 * s);
-        ctx.lineTo(base.sx + 5 * s, base.sy - 20 * s);
-        ctx.stroke();
-
-        // Torso
-        ctx.fillStyle = shirtColor;
-        ctx.beginPath();
-        ctx.roundRect(base.sx - 11 * s, base.sy - 42 * s, 22 * s, 24 * s, 6 * s);
-        ctx.fill();
-
-        // Head
-        ctx.fillStyle = '#FDE68A';
-        ctx.beginPath();
-        ctx.arc(base.sx, base.sy - 51 * s, 8.5 * s, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Racket Hand (Flips cleanly for Left vs. Right hand!)
-        const isNear = player.id === 'p1';
-        const handSide = (player.hand === 'right' ? 1 : -1) * (isNear ? 1 : -1);
-        const swingProg = player.swingTimer > 0 ? Math.sin((player.swingTimer / 0.28) * Math.PI) : 0;
-        const swingDir = player.swingType === 'backhand' ? -1 : 1;
-
-        const shoulderX = base.sx + handSide * 11 * s;
-        const shoulderY = base.sy - 36 * s;
-        const angle = (handSide * 0.45) + (player.liveTilt * 0.4) - (swingProg * 1.9 * handSide * swingDir);
-
-        ctx.save();
-        ctx.translate(shoulderX, shoulderY);
-        ctx.rotate(angle);
-
-        // Arm
-        ctx.strokeStyle = '#FDE68A';
-        ctx.lineWidth = 4 * s;
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.lineTo(0, -16 * s);
-        ctx.stroke();
-
-        // Racket Handle & Head
-        ctx.strokeStyle = accentColor;
-        ctx.lineWidth = 3 * s;
-        ctx.beginPath();
-        ctx.moveTo(0, -16 * s);
-        ctx.lineTo(0, -25 * s);
-        ctx.stroke();
-
-        ctx.fillStyle = 'rgba(212, 255, 0, 0.22)';
-        ctx.beginPath();
-        ctx.ellipse(0, -34 * s, 8 * s, 11 * s, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.restore();
-      }
-
-      function drawBall() {
-        const b = game.ball;
-        if (!b) return;
-        const ctx = game.ctx;
-
-        // Speed Trail
-        for (let i = 0; i < game.trail.length; i++) {
-          const t = game.trail[i];
-          const tp = project(t.x, t.y, t.z);
-          const alpha = (i / game.trail.length) * 0.45;
-          ctx.fillStyle = `rgba(212, 255, 0, ${alpha})`;
-          ctx.beginPath();
-          ctx.arc(tp.sx, tp.sy, Math.max(2, tp.scale * 0.11 * (i / game.trail.length)), 0, Math.PI * 2);
-          ctx.fill();
-        }
-
-        // Ground Shadow
-        const sh = project(b.x, b.y, 0);
-        const shadowScale = Math.max(0.35, 1 - b.z * 0.12);
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
-        ctx.beginPath();
-        ctx.ellipse(sh.sx, sh.sy, sh.scale * 0.18 * shadowScale, sh.scale * 0.08 * shadowScale, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Ball Sphere
-        const bp = project(b.x, b.y, b.z);
-        const r = Math.max(4, bp.scale * 0.15);
-
-        // Visual Timing Ring when in striking range of P1
-        if (game.phase === 'rally' && game.lastHitter !== 'p1') {
-          const dist = Math.hypot(b.x - game.p1.x, b.y - game.p1.y);
-          if (dist < 3.4) {
-            const sweet = dist < 1.9;
-            ctx.strokeStyle = sweet ? '#D4FF00' : 'rgba(56, 189, 248, 0.7)';
-            ctx.lineWidth = sweet ? 3.5 : 2;
-            ctx.beginPath();
-            ctx.arc(bp.sx, bp.sy, r + Math.max(4, (dist / 3.4) * 26), 0, Math.PI * 2);
-            ctx.stroke();
-          }
-        }
-
-        ctx.fillStyle = '#D4FF00';
-        ctx.beginPath();
-        ctx.arc(bp.sx, bp.sy, r, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#FFFFFF';
-        ctx.lineWidth = 1.2;
-        ctx.stroke();
-      }
-
-      function resizeCanvas() {
-        const wrap = $('canvasWrap');
-        if (!wrap || !game.canvas) return;
-        const rect = wrap.getBoundingClientRect();
-        game.width = rect.width;
-        game.height = rect.height;
-        game.canvas.width = rect.width;
-        game.canvas.height = rect.height;
-      }
-
-      function gameLoop(ts) {
-        const dt = Math.min(0.05, (ts - (game.lastTime || ts)) / 1000);
-        game.lastTime = ts;
-
-        if (state.inMatch) {
-          updateGame(dt);
-          renderCourt();
-        }
-        requestAnimationFrame(gameLoop);
-      }
-
-      // ===================================================================
-      // 9. EVENT LISTENERS & INITIALIZATION
-      // ===================================================================
-      function bindEvents() {
-        // Role Selection
-        $('btnRolePC').addEventListener('click', () => {
-          state.role = 'pc';
-          showScreen('screen-lobby');
-          if (!state.hostPeer) initHostPeer();
-        });
-
-        $('btnRolePhone').addEventListener('click', () => {
-          state.role = 'phone';
-          showScreen('screen-phone');
-        });
-
-        // Lobby Controls
-        $('btnLobbyBack').addEventListener('click', () => showScreen('screen-landing'));
-        $('btnMuteLobby').addEventListener('click', toggleMute);
-        $('btnMuteGame').addEventListener('click', toggleMute);
-
-        $('modeBotBtn').addEventListener('click', () => {
-          state.mode = 'bot';
-          $('modeBotBtn').classList.add('active');
-          $('modePvpBtn').classList.remove('active');
-          $('botDifficultyWrap').classList.remove('hidden');
-          $('p2HandWrap').classList.add('hidden');
-          $('p2PhoneCard').classList.add('hidden');
-        });
-
-        $('modePvpBtn').addEventListener('click', () => {
-          state.mode = 'pvp';
-          $('modePvpBtn').classList.add('active');
-          $('modeBotBtn').classList.remove('active');
-          $('botDifficultyWrap').classList.add('hidden');
-          $('p2HandWrap').classList.remove('hidden');
-          $('p2PhoneCard').classList.remove('hidden');
-        });
-
-        document.querySelectorAll('.diff-btn').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            state.difficulty = btn.dataset.diff;
-            document.querySelectorAll('.diff-btn').forEach((b) => b.classList.toggle('active', b === btn));
-          });
-        });
-
-        $('p1RightBtn').addEventListener('click', () => setHandedness('p1', 'right'));
-        $('p1LeftBtn').addEventListener('click', () => setHandedness('p1', 'left'));
-        $('p2RightBtn').addEventListener('click', () => setHandedness('p2', 'right'));
-        $('p2LeftBtn').addEventListener('click', () => setHandedness('p2', 'left'));
-
-        $('btnNewRoom').addEventListener('click', () => initHostPeer(generateRoomCode()));
-
-        $('btnCopyLink').addEventListener('click', () => {
-          const url = `${window.location.origin}${window.location.pathname}?room=${state.roomCode}`;
-          const ta = document.createElement('textarea');
-          ta.value = url;
-          document.body.appendChild(ta);
-          ta.select();
-          document.execCommand('copy');
-          ta.remove();
-          showToast('Phone pairing link copied!', 'success');
-        });
-
-        $('btnStartMatch').addEventListener('click', startMatch);
-
-        // Phone Controller Events
-        $('btnPhoneBack').addEventListener('click', () => showScreen('screen-landing'));
-        $('phoneSlotP1').addEventListener('click', () => {
-          state.phoneSlot = 'p1';
-          $('phoneSlotP1').classList.add('active');
-          $('phoneSlotP2').classList.remove('active');
-        });
-        $('phoneSlotP2').addEventListener('click', () => {
-          state.phoneSlot = 'p2';
-          $('phoneSlotP2').classList.add('active');
-          $('phoneSlotP1').classList.remove('active');
-        });
-        $('phoneHandRight').addEventListener('click', () => {
-          state.phoneHand = 'right';
-          $('phoneHandRight').classList.add('active');
-          $('phoneHandLeft').classList.remove('active');
-        });
-        $('phoneHandLeft').addEventListener('click', () => {
-          state.phoneHand = 'left';
-          $('phoneHandLeft').classList.add('active');
-          $('phoneHandRight').classList.remove('active');
-        });
-
-        $('btnPhoneConnect').addEventListener('click', connectPhoneToHost);
-
-        $('btnPhoneServe').addEventListener('click', () => {
-          if (navigator.vibrate) navigator.vibrate(20);
-          if (state.hostConn && state.hostConn.open) {
-            state.hostConn.send({ type: 'serve', slot: state.phoneSlot });
-          }
-        });
-
-        $('btnPhoneCalibrate').addEventListener('click', () => {
-          phoneSensor.zeroAlpha = phoneSensor.alpha;
-          showToast('Racket center calibrated!', 'success');
-        });
-
-        $('btnPhoneSwapHand').addEventListener('click', () => {
-          state.phoneHand = state.phoneHand === 'right' ? 'left' : 'right';
-          updatePhoneActiveMeta();
-          if (state.hostConn && state.hostConn.open) {
-            state.hostConn.send({ type: 'hand', slot: state.phoneSlot, hand: state.phoneHand });
-          }
-        });
-
-        $('btnPhoneTestSwing').addEventListener('click', () => {
-          triggerPhoneSwing(0.82, (Math.random() - 0.5) * 0.9, 'forehand');
-        });
-
-        $('phoneSensSlider').addEventListener('input', (e) => {
-          phoneSensor.sensitivity = Number(e.target.value);
-          const labels = ['', 'Heavy', 'Firm', 'Firm', 'Balanced', 'Balanced', 'Medium', 'Light', 'Light', 'Ultra', 'Feather'];
-          $('sensLabel').textContent = labels[phoneSensor.sensitivity] || 'Medium';
-        });
-
-        // In-Game Controls
-        $('btnBackLobby').addEventListener('click', () => {
-          state.inMatch = false;
-          showScreen('screen-lobby');
-        });
-        $('btnPlayAgain').addEventListener('click', startMatch);
-        $('btnEndToLobby').addEventListener('click', () => {
-          state.inMatch = false;
-          showScreen('screen-lobby');
-        });
-
-        // PC Mouse & Keyboard Fallback Controls
-        window.addEventListener('keydown', (e) => {
-          game.keys[e.code] = true;
-          if (!state.inMatch) return;
-
-          if (e.code === 'Space') {
-            e.preventDefault();
-            if (game.phase === 'serve_wait' && game.server === 'p1') {
-              handleServeToss('p1');
-            } else {
-              const shot = e.shiftKey ? 'lob' : (game.mouseAim < 0 ? 'backhand' : 'forehand');
-              handlePlayerSwing('p1', { power: 0.8, aim: game.mouseAim, shotType: shot });
-            }
-          }
-          if (e.code === 'Enter' && state.mode === 'pvp') {
-            e.preventDefault();
-            if (game.phase === 'serve_wait' && game.server === 'p2') {
-              handleServeToss('p2');
-            } else {
-              handlePlayerSwing('p2', { power: 0.8, aim: (Math.random() - 0.5) * 1.2, shotType: 'forehand' });
-            }
-          }
-        });
-
-        window.addEventListener('keyup', (e) => {
-          game.keys[e.code] = false;
-        });
-
-        game.canvas.addEventListener('mousemove', (e) => {
-          const rect = game.canvas.getBoundingClientRect();
-          const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-          game.mouseAim = Math.max(-1, Math.min(1, nx * 1.2));
-        });
-
-        game.canvas.addEventListener('mousedown', (e) => {
-          if (!state.inMatch) return;
-          if (game.phase === 'serve_wait' && game.server === 'p1') {
-            handleServeToss('p1');
+          const inp = phoneInput[slot];
+          if (inp.connected) {
+            inp.quat.slerp(inp.targetQuat, Math.min(1, dt * 20));
+            applyBiomechanicsToRig(prev.rig, inp.quat, inp.swingSpeed, 0);
           } else {
-            const shot = e.shiftKey ? 'lob' : (game.mouseAim < 0 ? 'backhand' : 'forehand');
-            handlePlayerSwing('p1', { power: 0.82, aim: game.mouseAim, shotType: shot });
+            // Gentle idle preview animation
+            const t = ts * 0.0015;
+            const qIdle = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.sin(t) * 0.2, Math.cos(t * 0.7) * 0.35, Math.sin(t * 0.5) * 0.15, 'YXZ'));
+            applyBiomechanicsToRig(prev.rig, qIdle, 0, 0);
           }
-        });
 
-        window.addEventListener('resize', resizeCanvas);
+          // Update Telemetry UI
+          const e = new THREE.Euler().setFromQuaternion(inp.connected ? inp.quat : prev.rig.wristPivot.quaternion, 'YXZ');
+          const yd = Math.round(THREE.MathUtils.radToDeg(e.y));
+          const pd = Math.round(THREE.MathUtils.radToDeg(e.x));
+          const rd = Math.round(THREE.MathUtils.radToDeg(e.z));
+          $(`${slot}Telemetry`).textContent = `Y: ${yd}°  P: ${pd}°  R: ${rd}°`;
+
+          const spd = inp.connected ? inp.swingSpeed : 0;
+          $(`${slot}SpeedBar`).style.width = `${Math.min(100, Math.round((spd / 16) * 100))}%`;
+          $(`${slot}SpeedVal`).textContent = spd.toFixed(1);
+          $(`${slot}SwingBadge`).style.opacity = spd > 6.5 ? '1' : '0';
+
+          prev.renderer.render(prev.scene, prev.camera);
+        });
       }
 
-      // Bootstrap on window load
-      window.onload = () => {
-        game.canvas = $('courtCanvas');
-        game.ctx = game.canvas.getContext('2d');
-        bindEvents();
+      // Render 3D Stadium Match
+      if (state.inMatch && game.renderer) {
+        stepPhysics(dt);
+        game.renderer.render(game.scene, game.camera);
+      }
+    }
 
-        // Check URL query for ?room=XXXX to auto-open Phone Controller
-        const params = new URLSearchParams(window.location.search);
-        const roomParam = params.get('room');
-        if (roomParam && roomParam.trim().length === 4) {
-          $('phoneRoomInput').value = roomParam.trim().toUpperCase();
-          state.role = 'phone';
-          showScreen('screen-phone');
-        } else {
-          showScreen('screen-landing');
-        }
+    // =====================================================================
+    // 10. UI EVENT BINDINGS & BOOTSTRAP
+    // =====================================================================
+    function bindEvents() {
+      $('btnRolePC').addEventListener('click', () => {
+        state.role = 'pc';
+        showScreen('screen-lobby');
+        ensureLobbyPreviews();
+        if (!state.hostPeer) initHostPeer();
+      });
 
-        requestAnimationFrame(gameLoop);
+      $('btnRolePhone').addEventListener('click', () => {
+        state.role = 'phone';
+        showScreen('screen-phone');
+      });
+
+      $('btnLobbyBack').addEventListener('click', () => showScreen('screen-landing'));
+
+      const toggleMute = () => {
+        state.muted = !state.muted;
+        $('btnMuteLobby').textContent = state.muted ? '🔇 Muted' : '🔊 Sound On';
+        $('btnMuteGame').textContent = state.muted ? '🔇' : '🔊';
       };
-    })();
+      $('btnMuteLobby').addEventListener('click', toggleMute);
+      $('btnMuteGame').addEventListener('click', toggleMute);
+
+      $('modeBotBtn').addEventListener('click', () => {
+        state.mode = 'bot';
+        $('modeBotBtn').classList.add('active');
+        $('modePvpBtn').classList.remove('active');
+        $('botDifficultyWrap').classList.remove('hidden');
+        $('p2HandWrap').classList.add('hidden');
+        $('p2PreviewCard').classList.add('hidden');
+      });
+
+      $('modePvpBtn').addEventListener('click', () => {
+        state.mode = 'pvp';
+        $('modePvpBtn').classList.add('active');
+        $('modeBotBtn').classList.remove('active');
+        $('botDifficultyWrap').classList.add('hidden');
+        $('p2HandWrap').classList.remove('hidden');
+        $('p2PreviewCard').classList.remove('hidden');
+        setTimeout(() => lobbyPreviews.p2 && lobbyPreviews.p2.resize(), 30);
+      });
+
+      document.querySelectorAll('.diff-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.difficulty = btn.dataset.diff;
+          document.querySelectorAll('.diff-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        });
+      });
+
+      $('p1RightBtn').addEventListener('click', () => setHandedness('p1', 'right'));
+      $('p1LeftBtn').addEventListener('click', () => setHandedness('p1', 'left'));
+      $('p2RightBtn').addEventListener('click', () => setHandedness('p2', 'right'));
+      $('p2LeftBtn').addEventListener('click', () => setHandedness('p2', 'left'));
+
+      $('btnNewRoom').addEventListener('click', () => initHostPeer(generateRoomCode()));
+
+      $('btnCopyLink').addEventListener('click', () => {
+        const url = `${window.location.origin}${window.location.pathname}?room=${state.roomCode}`;
+        const ta = document.createElement('textarea');
+        ta.value = url;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        showToast('Phone pairing link copied!', 'success');
+      });
+
+      $('btnStartMatch').addEventListener('click', startMatch);
+
+      // Phone Controller UI
+      $('btnPhoneBack').addEventListener('click', () => showScreen('screen-landing'));
+      $('phoneSlotP1').addEventListener('click', () => {
+        state.phoneSlot = 'p1';
+        $('phoneSlotP1').classList.add('active');
+        $('phoneSlotP2').classList.remove('active');
+      });
+      $('phoneSlotP2').addEventListener('click', () => {
+        state.phoneSlot = 'p2';
+        $('phoneSlotP2').classList.add('active');
+        $('phoneSlotP1').classList.remove('active');
+      });
+      $('phoneHandRight').addEventListener('click', () => {
+        state.phoneHand = 'right';
+        $('phoneHandRight').classList.add('active');
+        $('phoneHandLeft').classList.remove('active');
+      });
+      $('phoneHandLeft').addEventListener('click', () => {
+        state.phoneHand = 'left';
+        $('phoneHandLeft').classList.add('active');
+        $('phoneHandRight').classList.remove('active');
+      });
+
+      $('btnPhoneConnect').addEventListener('click', connectPhoneToHost);
+      $('btnPhoneCalibrate').addEventListener('click', calibratePhone);
+      $('btnPhoneServe').addEventListener('click', () => {
+        if (navigator.vibrate) navigator.vibrate(25);
+        if (state.hostConn && state.hostConn.open) {
+          state.hostConn.send({ type: 'serve', slot: state.phoneSlot });
+        }
+      });
+      $('btnPhoneSwapHand').addEventListener('click', () => {
+        state.phoneHand = state.phoneHand === 'right' ? 'left' : 'right';
+        $('phoneActiveMeta').textContent = `${state.phoneSlot.toUpperCase()} • ${state.phoneHand === 'left' ? 'Left' : 'Right'} Hand`;
+        if (state.hostConn && state.hostConn.open) {
+          state.hostConn.send({ type: 'hand', slot: state.phoneSlot, hand: state.phoneHand });
+        }
+      });
+      $('phoneSensSlider').addEventListener('input', (e) => {
+        phoneSensor.sensitivity = parseFloat(e.target.value);
+        $('sensLabel').textContent = `${phoneSensor.sensitivity.toFixed(1)}x`;
+      });
+
+      // In-Game Controls
+      $('btnToggleCam').addEventListener('click', () => {
+        state.camMode = state.camMode === 'behind' ? 'broadcast' : 'behind';
+        $('btnToggleCam').textContent = state.camMode === 'behind' ? '🎥 Cam: Behind P1' : '🎥 Cam: Broadcast';
+      });
+      $('btnBackLobby').addEventListener('click', () => {
+        state.inMatch = false;
+        showScreen('screen-lobby');
+        ensureLobbyPreviews();
+      });
+      $('btnPlayAgain').addEventListener('click', startMatch);
+      $('btnEndToLobby').addEventListener('click', () => {
+        state.inMatch = false;
+        showScreen('screen-lobby');
+        ensureLobbyPreviews();
+      });
+
+      // PC Keyboard & Mouse 3D Arm Fallback
+      window.addEventListener('keydown', (e) => {
+        game.keys[e.code] = true;
+        if (state.inMatch && e.code === 'Space') {
+          e.preventDefault();
+          if (game.phase === 'serve_wait' && game.server === 'p1') triggerServeToss('p1');
+        }
+      });
+      window.addEventListener('keyup', (e) => { game.keys[e.code] = false; });
+
+      window.addEventListener('mousemove', (e) => {
+        const nx = (e.clientX / window.innerWidth) * 2 - 1;
+        const ny = -((e.clientY / window.innerHeight) * 2 - 1);
+        game.mouseVel.set(nx - game.mouseX, ny - game.mouseY);
+        game.mouseX = nx;
+        game.mouseY = ny;
+      });
+
+      window.addEventListener('resize', () => {
+        if (lobbyPreviews.p1) lobbyPreviews.p1.resize();
+        if (lobbyPreviews.p2) lobbyPreviews.p2.resize();
+        resizeGame3D();
+      });
+    }
+
+    window.onload = () => {
+      bindEvents();
+      const params = new URLSearchParams(window.location.search);
+      const roomParam = params.get('room');
+      if (roomParam && roomParam.trim().length === 4) {
+        $('phoneRoomInput').value = roomParam.trim().toUpperCase();
+        state.role = 'phone';
+        showScreen('screen-phone');
+      } else {
+        showScreen('screen-landing');
+      }
+      requestAnimationFrame(animate);
+    };
   </script>
 </body>
 </html>
